@@ -25,7 +25,7 @@ const Home = (): JSX.Element => {
                     </>
                 ) : (
                     <>
-                        <h2 className="home-prompt">Start by selecting or searching for a type</h2>
+                        <h2 className="home-prompt">Start by selecting or searching for a schema</h2>
                         <SchemaSearch
                             className="home-search"
                             placeholder="Search for a schema"

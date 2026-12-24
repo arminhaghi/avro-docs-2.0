@@ -1,15 +1,18 @@
 import { Layout } from "antd";
 import type { JSX } from "react";
-import SiteDetails from "./SiteDetails";
+import { useSiteInfo } from "../context/data";
+import SiteDetails, { hasSiteDetails } from "./SiteDetails";
 
-const AppFooter = (): JSX.Element => {
+const AppFooter = (): JSX.Element | null => {
     const { Footer } = Layout;
+    const site = useSiteInfo();
+
+    // As on the home page, a site with nothing of its own to say has no footer.
+    if (!hasSiteDetails(site)) {
+        return null;
+    }
     return (
-        <Footer style={{
-            textAlign: "center",
-            borderTop: "1px solid navy",
-            padding: "0",
-        }}>
+        <Footer className="app-footer">
             <SiteDetails />
         </Footer>
     );

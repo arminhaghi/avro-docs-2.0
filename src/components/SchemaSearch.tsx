@@ -28,6 +28,9 @@ const SchemaSearch = (props: PropsType): JSX.Element => {
     return (
         <Select
             {...props}
+            className={`schema-search ${props.className ?? ""}`}
+            // The list is drawn outside the box, so its styles need a name of their own.
+            classNames={{ popup: { root: "schema-search-popup" } }}
             // Group headings have an empty value, so only types are matched, by full name.
             showSearch={{
                 searchValue: query,
@@ -40,7 +43,7 @@ const SchemaSearch = (props: PropsType): JSX.Element => {
             aria-label="Search for a schema"
             value={item}
             options={options}
-            notFoundContent={<p style={{ color: "#a53a00" }}>No Match Found!</p>}
+            notFoundContent={<p style={{ color: "#a53a00" }}>No matching schemas</p>}
             onSelect={value => {
                 setQuery("");
                 navigate(`/${value}`);

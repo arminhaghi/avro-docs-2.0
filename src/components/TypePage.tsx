@@ -1,6 +1,7 @@
 import { Segmented } from "antd";
 import { useEffect, type JSX, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
+import { useTabTitle } from "../context/data";
 import { NamedDefinition, stringOrEmpty } from "../schema/types";
 import { recordVisit, SavedPage } from "../storage/savedPages";
 import CopySchemaButton from "./CopySchemaButton";
@@ -35,6 +36,8 @@ const TypePage = ({ definition, page, json, children }: PropsType): JSX.Element 
         }
         return params;
     });
+
+    useTabTitle(definition.name);
 
     // This is only rendered when a type is shown, which is what counts as a visit.
     const { fullName, source, kind } = page;
