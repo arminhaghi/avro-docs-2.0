@@ -1,0 +1,11 @@
+{
+  "type": "record",
+  "name": "RatingSubmitted",
+  "namespace": "com.example.movies.ratings",
+  "doc": "Event published when a user rates a title, or changes a rating.",
+  "fields": [
+    {"name": "metadata", "type": "com.example.movies.common.EventMetadata", "doc": "Standard event envelope."},
+    {"name": "rating", "type": "com.example.movies.ratings.Rating", "doc": "The rating as it now stands."},
+    {"name": "previousScore", "type": ["null", "int"], "default": null, "doc": "`null` for a first rating."}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "TitleReleased",
+  "namespace": "com.example.movies.titles",
+  "doc": "Event published on the day a title comes out in a country.\n\nIt carries the whole title, so that consumers do not have to ask for it.",
+  "fields": [
+    {"name": "metadata", "type": "com.example.movies.common.EventMetadata", "doc": "Standard event envelope."},
+    {"name": "title", "type": "com.example.movies.titles.Title", "doc": "The title as it was at release."},
+    {"name": "countryCode", "type": "string", "doc": "Country it came out in."},
+    {"name": "isWorldPremiere", "type": "boolean", "default": false, "doc": "`true` when no audience anywhere has seen it before."}
+  ]
+}

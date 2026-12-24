@@ -1,0 +1,24 @@
+{
+  "type": "record",
+  "name": "CurrencyAmount",
+  "namespace": "com.example.movies.common",
+  "doc": "An amount in one currency, used for figures such as a film's budget or box office takings.",
+  "fields": [
+    {
+      "name": "amount",
+      "type": {"type": "bytes", "logicalType": "decimal", "precision": 15, "scale": 2},
+      "doc": "Exact value in major units, for example `2500000.00`."
+    },
+    {
+      "name": "currency",
+      "type": {
+        "type": "enum",
+        "name": "CurrencyCode",
+        "doc": "Currencies that figures are reported in.",
+        "symbols": ["EUR", "GBP", "USD", "SEK", "JPY"]
+      },
+      "doc": "[ISO 4217](https://en.wikipedia.org/wiki/ISO_4217) currency code."
+    },
+    {"name": "isEstimate", "type": "boolean", "default": false, "doc": "`true` when the figure has not been confirmed by the producers."}
+  ]
+}

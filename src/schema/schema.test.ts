@@ -232,10 +232,10 @@ describe("describeType", () => {
     });
 
     it("links a logical type on a fixed to the fixed", () => {
-        const type = describeIn(fixed("Money", { logicalType: "decimal", precision: 9, scale: 2 }));
+        const type = describeIn(fixed("Ratio", { logicalType: "decimal", precision: 9, scale: 2 }));
         expect(label(type)).toBe("decimal(9, 2)");
-        expect(type.tooltip).toContain("FIXED Money");
-        expect(links(type)).toEqual(["/com.example.Money?source=com.example.Top"]);
+        expect(type.tooltip).toContain("FIXED Ratio");
+        expect(links(type)).toEqual(["/com.example.Ratio?source=com.example.Top"]);
     });
 
     it("links a type defined in the file with the source parameter", () => {

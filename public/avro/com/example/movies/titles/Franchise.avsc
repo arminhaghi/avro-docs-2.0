@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "name": "Franchise",
+  "namespace": "com.example.movies.titles",
+  "doc": "Titles that share a story or a world.\n\nA franchise can hold smaller ones, such as a spin-off saga, so a single value can describe the whole family.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+    {"name": "name", "type": "string", "doc": "For example *The Orrinvale Saga*."},
+    {"name": "description", "type": ["null", "string"], "default": null, "doc": "What ties the titles together."},
+    {"name": "titles", "type": {"type": "array", "items": "com.example.movies.titles.Title"}, "default": [], "doc": "In story sequence, which may differ from release sequence."},
+    {"name": "subFranchises", "type": {"type": "array", "items": "Franchise"}, "default": [], "doc": "Smaller families within this one."}
+  ]
+}

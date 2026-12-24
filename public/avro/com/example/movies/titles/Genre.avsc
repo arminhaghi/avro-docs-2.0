@@ -1,0 +1,7 @@
+{
+  "type": "enum",
+  "name": "Genre",
+  "namespace": "com.example.movies.titles",
+  "doc": "Broad genre of a title. A title can have **several**, the most fitting one first.\n\n- `DOCUMENTARY` is for factual work, including factual series\n- `ANIMATION` describes the technique, so it is usually paired with another genre",
+  "symbols": ["ACTION", "ADVENTURE", "ANIMATION", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FANTASY", "HORROR", "MYSTERY", "ROMANCE", "SCIENCE_FICTION", "THRILLER"]
+}

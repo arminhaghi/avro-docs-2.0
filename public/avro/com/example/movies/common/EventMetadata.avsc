@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "EventMetadata",
+  "namespace": "com.example.movies.common",
+  "doc": "Envelope carried by every change event, so that consumers can trace and de-duplicate them.\n\n- `eventId` identifies the event itself. Keep it to ignore redeliveries.\n- `traceId` ties together everything caused by one request.",
+  "fields": [
+    {"name": "eventId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Unique per event, and unchanged when it is redelivered."},
+    {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the change happened, not when it was published."},
+    {"name": "producer", "type": "string", "doc": "Service that published the event, for example `ratings-service`."},
+    {"name": "schemaVersion", "type": "int", "default": 1, "doc": "Raised on changes that consumers should know about."},
+    {"name": "traceId", "type": ["null", "string"], "default": null, "doc": "Request trace, if the change came from a request."},
+    {"name": "headers", "type": {"type": "map", "values": "string"}, "default": {}, "doc": "Transport details that are not part of the data itself."},
+    {"name": "isReplay", "type": "boolean", "default": false, "doc": "`true` when the event is sent again from the archive."}
+  ]
+}
