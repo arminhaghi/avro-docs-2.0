@@ -6,9 +6,11 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import ErrorMessage from "./components/ErrorMessage";
 import Fixed from "./components/Fixed";
 import Record from "./components/Record";
+import TypePage from "./components/TypePage";
 import { useSchemaIndex } from "./context/data";
 import { collectNamedTypes, toNamedDefinition } from "./schema/collect";
 import { schemaUrl } from "./schema/schemaIndex";
+import { standaloneSchema } from "./schema/standalone";
 
 interface PageProps {
     item: string;
@@ -30,8 +32,12 @@ function readSchema(schema: unknown, { item, source }: PageProps) {
         return undefined;
     }
     const definitions = collectNamedTypes(schema);
+    const definition = source ? definitions.get(item) : topLevel;
+    // The whole file for its top-level type; a nested type as a schema of its own.
+    const shown = definition && (definition.schema === schema ? schema : standaloneSchema(schema, definition.fullName));
     return {
-        definition: source ? definitions.get(item) : topLevel,
+        definition,
+        json: JSON.stringify(shown, null, 2),
         context: { sourceName: source ?? item, definitions },
     };
 }
@@ -93,18 +99,22 @@ const SchemaPage = ({ item, source }: PageProps): JSX.Element => {
         return <ErrorMessage message={UNREADABLE} detail={`${path} does not define a named type.`} />;
     }
 
-    const { definition, context } = page;
+    const { definition, context, json } = page;
     if (!definition) {
         return <ErrorMessage message={NOT_FOUND} detail={`${item} is not defined in ${path}.`} />;
     }
-    switch (definition.kind) {
-    case "enum":
-        return <Enum definition={definition} />;
-    case "fixed":
-        return <Fixed definition={definition} />;
-    default:
-        return <Record definition={definition} context={context} />;
-    }
+    const body = () => {
+        switch (definition.kind) {
+        case "enum":
+            return <Enum definition={definition} />;
+        case "fixed":
+            return <Fixed definition={definition} />;
+        default:
+            return <Record definition={definition} context={context} />;
+        }
+    };
+    const saved = { fullName: item, source, kind: definition.kind };
+    return <TypePage definition={definition} page={saved} json={json}>{body()}</TypePage>;
 };
 
 const Item = (): JSX.Element => {

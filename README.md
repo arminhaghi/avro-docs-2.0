@@ -6,6 +6,8 @@ Avro Docs turns a folder of [Apache Avro](https://avro.apache.org/) schema files
 - See each record's fields with their types, defaults and documentation.
 - Expand nested records in place, or follow a link to a nested type's own page.
 - Write `doc` attributes in [Markdown](https://commonmark.org/help/); they are rendered as formatted text.
+- View any type as JSON and copy it. A nested type is copied as a self-contained schema.
+- Mark favorites, put them in your own order, and see recently viewed types on the home page. Both are kept in your browser.
 
 The result is a static site with no backend, so it can be hosted anywhere.
 
@@ -93,7 +95,7 @@ Exit codes:
 Put your `.avsc` files anywhere under the schema folder. Sub-folders are fine, and the folder layout does not need to match the namespaces. Folders named `node_modules`, folders whose name starts with a dot and linked folders are skipped.
 
 - **One top-level named type per file.** The top-level type must be a record, enum or fixed with a `name`. A `namespace` is optional; types without one are grouped under "(no namespace)" in the search box.
-- **Only top-level types appear in search.** Types defined inside another schema are reached through links on the parent's page.
+- **Only top-level types appear in search.** Types defined inside another schema are reached through links on the parent's page. They can still be marked as favorites, and they appear under recently viewed.
 - **Each file must be self-contained**, as the Avro specification requires: every named type is defined in the file before it is used by name. There is no linking between files. If you write Avro IDL with imports, generate `.avsc` files from it and use those.
 
 Avro Docs displays schemas; it does not validate them. It reports only what stops a file from being shown properly, as warnings in the terminal:

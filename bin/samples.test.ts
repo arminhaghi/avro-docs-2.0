@@ -4,6 +4,7 @@ import avro from "avsc";
 import { describe, expect, it } from "vitest";
 import { collectNamedTypes } from "../src/schema/collect";
 import { resolveReference } from "../src/schema/names";
+import { standaloneSchema } from "../src/schema/standalone";
 import { isObject } from "../src/schema/types";
 
 // Tests run from the root of the project. Only the sample set that ships with the project is checked:
@@ -55,6 +56,35 @@ describe.skipIf(samples.length === 0)("sample schemas", () => {
     // Each file is parsed on its own, so it has to define every type it uses before using it.
     it.each(samples)("$file is a valid Avro schema by itself", ({ schema }) => {
         expect(() => avro.Type.forSchema(schema)).not.toThrow();
+    });
+
+    it("have every nested type extracted as a schema that is valid on its own, under the same names", () => {
+        let checked = 0;
+        for (const { file, schema } of samples) {
+            const definitions = collectNamedTypes(schema);
+            const before = JSON.stringify(schema);
+            for (const [fullName, { schema: nested }] of definitions) {
+                if (nested === schema) {
+                    continue;
+                }
+                const context = `${fullName} from ${file}`;
+                const result = standaloneSchema(schema, fullName)!;
+                const registry: Record<string, unknown> = {};
+                expect(() => avro.Type.forSchema(result as avro.Schema, { registry } as never), context).not.toThrow();
+
+                // The parser knows each type of the result by the name it has in the file.
+                const extracted = collectNamedTypes(result);
+                expect(extracted.keys().next().value, context).toBe(fullName);
+                for (const name of extracted.keys()) {
+                    expect(definitions.has(name), context).toBe(true);
+                    expect(registry[name], `${name} in ${context}`).toBeDefined();
+                    expect(writtenOut(name, extracted), `${name} in ${context}`).toEqual(writtenOut(name, definitions));
+                }
+                checked++;
+            }
+            expect(JSON.stringify(schema)).toBe(before);
+        }
+        expect(checked).toBeGreaterThan(0);
     });
 
     it("define a type the same way wherever its name appears", () => {
