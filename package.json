@@ -1,28 +1,46 @@
 {
-  "name": "@armin/avro-docs",
+  "name": "avro-docs",
   "version": "3.0.0",
+  "description": "Turns a folder of Apache Avro schemas (.avsc) into a static documentation website.",
+  "keywords": [
+    "avro",
+    "avsc",
+    "apache-avro",
+    "schema",
+    "documentation",
+    "static-site",
+    "cli"
+  ],
+  "homepage": "https://arminhaghi.github.io/avro-docs/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arminhaghi/avro-docs.git"
+  },
   "private": true,
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "avro-docs": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
-    "start": "npm run generate-list && vite",
-    "dev": "npm start",
-    "build": "npm run generate-list && vite build",
-    "preview": "vite preview",
-    "test": "npm run generate-list && vitest run",
+    "start": "vite",
+    "dev": "vite",
+    "build": "npm run build:package && node dist/cli.js build --schemas samples --out build --title \"Film Database Schemas\" --repo-url https://github.com/arminhaghi/avro-docs",
+    "build:app": "vite build",
+    "build:cli": "vite build --config vite.cli.config.ts",
+    "build:package": "npm run build:app && npm run build:cli",
+    "preview": "node dist/cli.js serve --schemas samples --title \"Film Database Schemas\" --repo-url https://github.com/arminhaghi/avro-docs",
+    "test": "vitest run",
     "lint": "eslint .",
-    "typecheck": "npm run generate-list && tsc -p tsconfig.json && tsc -p bin/tsconfig.json",
-    "generate-list": "tsx bin/GenerateList.ts"
-  },
-  "dependencies": {
-    "antd": "6.7.4",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "react-markdown": "10.1.0",
-    "react-router": "7.18.8"
+    "typecheck": "tsc -p tsconfig.json && tsc -p bin/tsconfig.json",
+    "check-pack": "node bin/check-pack.ts",
+    "prepack": "npm run build:package"
   },
   "devDependencies": {
     "@eslint-react/eslint-plugin": "5.30.10",
@@ -35,12 +53,16 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
+    "antd": "6.7.4",
     "avsc": "5.7.9",
     "eslint": "10.17.0",
     "eslint-plugin-import-x": "4.20.4",
     "globals": "17.15.1",
     "jsdom": "29.1.1",
-    "tsx": "4.23.16",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "react-router": "7.18.8",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
     "vite": "8.4.5",

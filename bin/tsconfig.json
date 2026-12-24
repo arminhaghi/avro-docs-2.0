@@ -4,5 +4,5 @@
     "lib": ["es2023", "dom"],
     "types": ["node"]
   },
-  "include": [".", "../vite.config.ts"]
+  "include": [".", "../vite.config.ts", "../vite.cli.config.ts"]
 }

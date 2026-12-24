@@ -3,7 +3,8 @@ import { collectNamedTypes, findUndefinedNames, toNamedDefinition } from "./coll
 import { describeType, SchemaContext, TypeDescription } from "./describe";
 import { resolveName, resolveReference } from "./names";
 import { buildEnumRows, buildFieldRows, FieldRow } from "./rows";
-import { buildIndex, createSchemaIndex, groupByNamespace, schemaUrl } from "./schemaIndex";
+import { buildIndex, createSchemaIndex, groupByNamespace, readSchemaIndex, schemaUrl } from "./schemaIndex";
+import { checkLabel, checkRepoUrl } from "./siteInfo";
 
 const record = (name: string, fields: unknown[], extra: object = {}) => ({ type: "record", name, fields, ...extra });
 const field = (name: string, type: unknown, extra: object = {}) => ({ name, type, ...extra });
@@ -370,5 +371,115 @@ describe("schema index", () => {
     it("does not double the slash after the base URL", () => {
         expect(schemaUrl("./", "a.avsc")).toBe("./avro/a.avsc");
         expect(schemaUrl("/", "a.avsc")).toBe("/avro/a.avsc");
+    });
+});
+
+describe("readSchemaIndex", () => {
+    const entry = { fullName: "com.example.sky.Planet", namespace: "com.example.sky", name: "Planet", type: "record", path: "Planet.avsc" };
+
+    it("gives the entries of an index, including an empty one and one with keys it does not know", () => {
+        expect(readSchemaIndex({ schemas: [entry] })).toEqual({ entries: [entry], site: {} });
+        expect(readSchemaIndex({ schemas: [] })).toEqual({ entries: [], site: {} });
+        expect(readSchemaIndex({ schemas: [entry], generated: "today" })?.entries).toEqual([entry]);
+    });
+
+    it("gives the site information", () => {
+        const site = { title: "Sky Survey", repoUrl: "https://example.com/sky", release: "1.4.2" };
+
+        expect(readSchemaIndex({ ...site, schemas: [] })?.site).toEqual(site);
+    });
+
+    it.each([
+        ["values that are not strings", { title: 4, repoUrl: ["https://example.com"], release: null }],
+        ["empty values", { title: "  ", repoUrl: "", release: "\n" }],
+        ["values that are too long", { title: "a".repeat(81), release: "1".repeat(41) }],
+        ["values with line breaks", { title: "Sky\nSurvey", release: "1\u00002" }],
+        ["a script as the address", { repoUrl: "javascript:alert(1)" }],
+        ["a data address", { repoUrl: "data:text/html,sky" }],
+        ["an address without a scheme", { repoUrl: "example.com/sky" }],
+        ["an address with a password", { repoUrl: "https://ada:token@example.com/sky" }],
+    ])("leaves out %s, and still reads the schemas", (_case, site) => {
+        expect(readSchemaIndex({ ...site, schemas: [entry] })).toEqual({ entries: [entry], site: {} });
+    });
+
+    it.each([
+        ["null", null],
+        ["a string", "schemas"],
+        ["a bare array", [entry]],
+        ["no schemas", {}],
+        ["schemas that are not an array", { schemas: {} }],
+        ["an entry that is not an object", { schemas: [entry, "Planet"] }],
+        ["a missing field", { schemas: [{ ...entry, path: undefined }] }],
+        ["a field that is not a string", { schemas: [{ ...entry, namespace: 1 }] }],
+        ["a type that is not a named kind", { schemas: [{ ...entry, type: "array" }] }],
+    ])("rejects %s", (_case, value) => {
+        expect(readSchemaIndex(value)).toBeUndefined();
+    });
+});
+
+describe("checkLabel", () => {
+    it("trims, and takes an empty value as none", () => {
+        expect(checkLabel("  Sky Survey \n", 80)).toEqual({ value: "Sky Survey" });
+        expect(checkLabel(" \t ", 80)).toEqual({});
+        expect(checkLabel("", 80)).toEqual({});
+    });
+
+    it("counts characters after trimming", () => {
+        expect(checkLabel(` ${"a".repeat(80)} `, 80).value).toHaveLength(80);
+        expect(checkLabel("a".repeat(81), 80)).toEqual({ problem: "can be at most 80 characters" });
+        // Each of these is two UTF-16 units.
+        expect(checkLabel("\u{1FA90}".repeat(40), 40).problem).toBeUndefined();
+    });
+
+    it.each(["a\nb", "a\r\nb", "a\tb", "a\u0000b", "a\u001bb", "a\u007fb", "a\u0085b", "a\u2028b"])("rejects %j", value => {
+        expect(checkLabel(value, 80).problem).toBe("cannot contain control characters, such as line breaks");
+    });
+
+    it("accepts markup, which is only ever shown as text", () => {
+        expect(checkLabel("<b>Sky & \"Stars\"</b>", 80)).toEqual({ value: "<b>Sky & \"Stars\"</b>" });
+    });
+});
+
+describe("checkRepoUrl", () => {
+    it.each([
+        ["https://example.com/sky/schemas", "https://example.com/sky/schemas"],
+        ["http://git.example.com:8080/sky", "http://git.example.com:8080/sky"],
+        ["  HTTPS://Example.COM  ", "https://example.com/"],
+        ["https://example.com/sky charts", "https://example.com/sky%20charts"],
+    ])("accepts %j", (url, href) => {
+        expect(checkRepoUrl(url)).toEqual({ value: href });
+    });
+
+    it("takes an empty value as none", () => {
+        expect(checkRepoUrl("  ")).toEqual({});
+    });
+
+    it.each([
+        "javascript:alert(1)",
+        " JavaScript:alert(1)",
+        "data:text/html,<script>alert(1)</script>",
+        "file:///etc/hosts",
+        "ftp://example.com/sky",
+        "mailto:sky@example.com",
+        "git@example.com:sky/schemas.git",
+        "ssh://git@example.com/sky.git",
+        "../schemas",
+        "/schemas",
+        "//example.com/sky",
+        "example.com/sky/schemas",
+        "not a url",
+    ])("rejects %j", url => {
+        expect(checkRepoUrl(url)).toEqual({ problem: "must be an absolute http: or https: URL" });
+    });
+
+    it.each([
+        "https://token@example.com/sky.git",
+        "https://ada:secret@example.com/sky.git",
+        "http://:secret@example.com",
+    ])("rejects %j, which would put a secret on the page", url => {
+        const { value, problem } = checkRepoUrl(url);
+
+        expect(value).toBeUndefined();
+        expect(problem).toBe("must not contain a user name or password, because it is shown on the site");
     });
 });
