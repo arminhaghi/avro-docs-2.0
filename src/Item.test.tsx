@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import styles from "./App.css?raw";
 import Item from "./Item";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { measure } from "./components/measure";
@@ -271,7 +272,23 @@ describe("Record table layout", () => {
 
         expect(headers()).toEqual(["Name", "Data type", "Default", "Documentation"]);
         // Documentation has no width of its own: it takes the rest.
-        expect(columnWidths()).toEqual(["20%", "19%", "24%"]);
+        expect(columnWidths()).toEqual([
+            "var(--record-name-width, 20%)", "var(--record-type-width, 19%)", "var(--record-default-width, 24%)",
+        ]);
+    });
+
+    // jsdom applies no container query, so this reads the rule. A cap other than what the share comes to
+    // where the cap starts would make the column jump there.
+    it("caps each shared column at what its share comes to where the caps start", async () => {
+        await show([{ name: "count", type: "int", default: 0 }]);
+        // The wrapper the query measures is 1px wider than the table, by the table's border.
+        const tableWidth = Number(/@container record-table \(min-width: (\d+)px\)/.exec(styles)![1]) - 1;
+
+        expect(columnWidths()).toHaveLength(3);
+        for (const width of columnWidths()) {
+            const [, variable, share] = /^var\((--[a-z-]+), (\d+)%\)$/.exec(width)!;
+            expect(styles).toContain(`${variable}: ${tableWidth * Number(share) / 100}px;`);
+        }
     });
 
     it("has that column when only a nested field has a default", async () => {
@@ -285,7 +302,7 @@ describe("Record table layout", () => {
         await show([child([{ name: "inner", type: "int" }]), colour]);
 
         expect(headers()).toEqual(["Name", "Data type", "Documentation"]);
-        expect(columnWidths()).toEqual(["20%", "19%"]);
+        expect(columnWidths()).toEqual(["var(--record-name-width, 20%)", "var(--record-type-width, 19%)"]);
 
         expand("colour");
 

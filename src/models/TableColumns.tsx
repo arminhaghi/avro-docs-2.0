@@ -15,29 +15,30 @@ const DefaultValue = ({ value }: { value: string }): JSX.Element => (
 );
 
 /**
- * The widths are shares of the table, the same on every page whatever its rows hold. Documentation has
- * what the others leave.
+ * The widths are shares of the table, the same on every page whatever its rows hold. On a wide table the
+ * stylesheet sets each variable to what its share comes to at that point, so that the column stops growing.
+ * Documentation has what the others leave.
  */
 export const RecordColumns: TableColumnsType<Omit<FieldRow, "children" | "enumRows">> = [
     {
         title: "Name",
         dataIndex: "name",
         key: "name",
-        width: "20%",
+        width: "var(--record-name-width, 20%)",
         render: (name: string): JSX.Element => <span className="field-name"><BreakableName name={name} /></span>,
     },
     {
         title: "Data type",
         dataIndex: "type",
         key: "type",
-        width: "19%",
+        width: "var(--record-type-width, 19%)",
         render: (type: TypeDescription): JSX.Element => <TypeTags type={type} />,
     },
     {
         title: "Default",
         dataIndex: "defaultValue",
         key: "default",
-        width: "24%",
+        width: "var(--record-default-width, 24%)",
         render: (value: string) => value && <DefaultValue value={value} />,
     },
     {

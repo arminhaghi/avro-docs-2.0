@@ -199,7 +199,8 @@ a.doc-link:focus-visible,
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 20px 0;
+  /* No room above: the page's own padding already sets the gap under the header. */
+  padding: 0 0 16px;
 }
 
 .page-title h2 {
@@ -406,10 +407,10 @@ a.doc-link:focus-visible,
   outline-offset: 1px;
 }
 
-/* A type's and a field's documentation keep to a comfortable measure, about 75 characters. */
+/* A type's and a field's documentation keep to a readable measure however wide the screen is. */
 .type-doc,
 .field-doc {
-  max-width: 34em;
+  max-width: 40em;
 }
 
 .type-doc {
@@ -542,6 +543,23 @@ a.doc-link:focus-visible,
   font-size: 13px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/*
+ * In a record's table, the columns beside Documentation stop growing at what their shares (see TableColumns)
+ * come to in a table 1600px wide, and the room beyond goes to Documentation. The query is on the table's
+ * wrapper, which its border makes 1px wider than the table. Older browsers skip it and keep the shares.
+ */
+.record-table {
+  container: record-table / inline-size;
+}
+
+@container record-table (min-width: 1601px) {
+  .record-table > * {
+    --record-name-width: 320px;
+    --record-type-width: 304px;
+    --record-default-width: 384px;
+  }
 }
 
 /* A record's table. The hover is stronger than antd's, so that the tint of nested rows stays well below it. */
