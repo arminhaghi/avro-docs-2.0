@@ -1,6 +1,6 @@
-# Avro Docs 2.0
+# Avro Docs
 
-Avro Docs 2.0 turns a folder of [Apache Avro](https://avro.apache.org/) schema files (`.avsc`) into a browsable documentation website.
+Avro Docs turns a folder of [Apache Avro](https://avro.apache.org/) schema files (`.avsc`) into a browsable documentation website.
 
 - Search every schema by name or namespace.
 - See each record's fields with their types, defaults and documentation.
@@ -9,7 +9,7 @@ Avro Docs 2.0 turns a folder of [Apache Avro](https://avro.apache.org/) schema f
 
 The result is a static site with no backend, so it can be hosted anywhere.
 
-**[Live demo](https://arminhaghi.github.io/avro-docs-2.0/)**
+**[Live demo](https://arminhaghi.github.io/avro-docs/)**
 
 ![The Order sample schema, with nested records and an enum expanded](docs/screenshot.png)
 
@@ -20,8 +20,8 @@ Inspired by [avrodoc](https://github.com/ept/avrodoc).
 You need [Node.js](https://nodejs.org/) 24 (22.18 or newer also works).
 
 ```bash
-git clone https://github.com/arminhaghi/avro-docs-2.0.git
-cd avro-docs-2.0
+git clone https://github.com/arminhaghi/avro-docs.git
+cd avro-docs
 npm install
 ```
 

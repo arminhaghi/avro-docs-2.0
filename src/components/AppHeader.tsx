@@ -12,7 +12,7 @@ const AppHeader = (): JSX.Element => {
             <Link to="/">
                 <h1 style={{ color: "#ffffff", margin: 0 }}>
                     <img src={smallLogo} style={{ width: "42px", marginRight: "15px", marginTop: "-5px" }} alt="logo" />
-                    Avro Docs 2.0
+                    Avro Docs
                 </h1>
             </Link>
             <SchemaSearch className="app-header-search" placeholder="Select a schema" />
