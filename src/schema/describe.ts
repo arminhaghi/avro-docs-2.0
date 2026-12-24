@@ -1,7 +1,6 @@
 import { StringExtentions } from "../utils/StringExtentions";
 import { toNamedDefinition } from "./collect";
 import { isPrimitiveName, resolveReference } from "./names";
-import type { SchemaIndex } from "./schemaIndex";
 import { isObject, JsonObject, NamedDefinition, NamedKind, stringOrEmpty } from "./types";
 
 export type TypeKind = NamedKind | "null" | "primitive" | "logical" | "array" | "map" | "union" | "reference" | "unknown";
@@ -23,10 +22,8 @@ export interface TypeDescription {
 export interface SchemaContext {
     /** Full name of the top-level type of the file being viewed. */
     sourceName: string;
-    /** Named types defined in that file. */
+    /** Named types defined in that file. A schema file is self-contained, so no other name means anything in it. */
     definitions: ReadonlyMap<string, NamedDefinition>;
-    /** Top-level types of all files. */
-    index: SchemaIndex;
 }
 
 const primitiveTooltips: { [name: string]: string } = {
@@ -41,10 +38,7 @@ const primitiveTooltips: { [name: string]: string } = {
 };
 
 export function linkTo(fullName: string, context: SchemaContext): string | undefined {
-    if (context.definitions.has(fullName)) {
-        return `/${fullName}?source=${context.sourceName}`;
-    }
-    return context.index.has(fullName) ? `/${fullName}` : undefined;
+    return context.definitions.has(fullName) ? `/${fullName}?source=${context.sourceName}` : undefined;
 }
 
 export function logicalTypeLabel(schema: JsonObject): string | undefined {
@@ -85,11 +79,6 @@ function describeName(written: string, namespace: string, context: SchemaContext
     const definition = context.definitions.get(fullName);
     if (definition) {
         return describeDefinition(definition, context);
-    }
-
-    const entry = context.index.get(fullName);
-    if (entry) {
-        return { kind: entry.type, parts: [{ text: entry.name, link: linkTo(fullName, context) }], tooltip: fullName };
     }
 
     return { kind: "reference", parts: [{ text: written }], tooltip: "" };

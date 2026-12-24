@@ -1,5 +1,5 @@
 /** The list of top-level types, written by bin/GenerateList.ts and compiled into the app. */
-import { toNamedDefinition } from "./collect";
+import { findUndefinedNames, toNamedDefinition } from "./collect";
 import type { NamedKind } from "./types";
 
 export interface IndexEntry {
@@ -49,6 +49,11 @@ export function buildIndex(files: SchemaFile[]): { entries: IndexEntry[]; warnin
             continue;
         }
         entries.set(fullName, { fullName, namespace, name, type: kind, path: file.path });
+
+        const missing = findUndefinedNames(schema);
+        if (missing.length) {
+            warnings.push(`${file.path} is not self-contained: it uses but does not define ${missing.join(", ")}`);
+        }
     }
 
     return {

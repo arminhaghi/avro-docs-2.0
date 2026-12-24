@@ -28,7 +28,35 @@
           "name": "ListEntry",
           "doc": "One line of a list: a title, or a heading with entries under it.",
           "fields": [
-            {"name": "title", "type": ["null", "com.example.movies.titles.Title"], "default": null, "doc": "`null` when the line is a heading."},
+            {
+              "name": "title",
+              "type": [
+                "null",
+                {
+                  "type": "record",
+                  "name": "TitleSummary",
+                  "namespace": "com.example.movies.titles",
+                  "doc": "Enough about a title to show it in a list. The full `Title` record is kept once.",
+                  "fields": [
+                    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "The title's identifier."},
+                    {"name": "primaryTitle", "type": "string", "doc": "Title in the original language."},
+                    {
+                      "name": "kind",
+                      "type": {
+                        "type": "enum",
+                        "name": "TitleKind",
+                        "doc": "What sort of work a title is.",
+                        "symbols": ["FILM", "SERIES", "MINISERIES", "SHORT"]
+                      },
+                      "doc": "Film, series and so on."
+                    },
+                    {"name": "releaseYear", "type": ["null", "int"], "default": null, "doc": "Year of first release, once known."}
+                  ]
+                }
+              ],
+              "default": null,
+              "doc": "`null` when the line is a heading."
+            },
             {"name": "note", "type": ["null", "string"], "default": null, "doc": "The owner's own remark."},
             {"name": "watched", "type": "boolean", "default": false, "doc": "Ticked by the owner."},
             {"name": "addedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the line was added."},

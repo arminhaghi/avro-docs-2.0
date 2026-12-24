@@ -23,6 +23,15 @@
     {"name": "aspectRatio", "type": "float", "doc": "Width divided by height."},
     {"name": "captions", "type": {"type": "map", "values": "string"}, "default": {}, "doc": "Caption keyed by locale, for example `en-GB`."},
     {"name": "placeholder", "type": ["null", "bytes"], "default": null, "doc": "A few bytes of blurred preview, shown while the picture loads."},
-    {"name": "contentHash", "type": "com.example.movies.common.Sha256", "doc": "Digest of the original file."}
+    {
+      "name": "contentHash",
+      "type": {
+        "type": "fixed",
+        "name": "Sha256",
+        "size": 32,
+        "doc": "A SHA-256 digest, stored as its 32 raw bytes.\n\nUsed to tell whether two uploaded images are the same file."
+      },
+      "doc": "Digest of the original file."
+    }
   ]
 }

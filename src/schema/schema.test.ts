@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { collectNamedTypes, toNamedDefinition } from "./collect";
+import { collectNamedTypes, findUndefinedNames, toNamedDefinition } from "./collect";
 import { describeType, SchemaContext, TypeDescription } from "./describe";
 import { resolveName, resolveReference } from "./names";
 import { buildEnumRows, buildFieldRows, FieldRow } from "./rows";
-import { buildIndex, createSchemaIndex, groupByNamespace, IndexEntry, schemaUrl } from "./schemaIndex";
+import { buildIndex, createSchemaIndex, groupByNamespace, schemaUrl } from "./schemaIndex";
 
 const record = (name: string, fields: unknown[], extra: object = {}) => ({ type: "record", name, fields, ...extra });
 const field = (name: string, type: unknown, extra: object = {}) => ({ name, type, ...extra });
@@ -11,35 +11,26 @@ const array = (items: unknown) => ({ type: "array", items });
 const map = (values: unknown) => ({ type: "map", values });
 const fixed = (name: string, extra: object = {}) => ({ type: "fixed", name, size: 4, ...extra });
 
-const address: IndexEntry = {
-    fullName: "com.other.Address",
-    namespace: "com.other",
-    name: "Address",
-    type: "record",
-    path: "anywhere/Address.avsc",
-};
-
-const contextFor = (schema: unknown, entries: IndexEntry[] = []): SchemaContext => ({
+const contextFor = (schema: unknown): SchemaContext => ({
     sourceName: toNamedDefinition(schema, "")?.fullName ?? "",
     definitions: collectNamedTypes(schema),
-    index: createSchemaIndex(entries),
 });
 
-const rowsFor = (schema: unknown, entries: IndexEntry[] = []): FieldRow[] => {
+const rowsFor = (schema: unknown): FieldRow[] => {
     const top = toNamedDefinition(schema, "");
     if (!top) {
         throw new Error("not a named type");
     }
-    return buildFieldRows(top, contextFor(schema, entries));
+    return buildFieldRows(top, contextFor(schema));
 };
 
 const label = (type: TypeDescription): string => type.parts.map(part => part.text).join("");
 const links = (type: TypeDescription): (string | undefined)[] => type.parts.filter(p => p.link).map(p => p.link);
 
 /** Describes `type` as written inside a record `com.example.Top` that also defines `others`. */
-const describeIn = (type: unknown, others: unknown[] = [], entries: IndexEntry[] = []) => {
+const describeIn = (type: unknown, others: unknown[] = []) => {
     const schema = record("Top", [field("a", type), ...others.map((o, i) => field(`o${i}`, o))], { namespace: "com.example" });
-    return describeType(type, "com.example", contextFor(schema, entries));
+    return describeType(type, "com.example", contextFor(schema));
 };
 
 const deepFreeze = <T>(value: T): T => {
@@ -100,6 +91,41 @@ describe("collectNamedTypes", () => {
 
     it("registers a top-level fixed", () => {
         expect(collectNamedTypes(fixed("com.x.Hash")).get("com.x.Hash")?.kind).toBe("fixed");
+    });
+});
+
+describe("findUndefinedNames", () => {
+    it("finds nothing in a schema that defines every name it uses", () => {
+        const schema = record("Top", [
+            field("a", fixed("com.other.Hash")),
+            field("b", "com.other.Hash"),
+            field("c", ["null", "Top"]),
+            field("d", map(array(record("Inner", [field("again", "Top"), field("self", "Inner")])))),
+            field("e", { type: "string", logicalType: "uuid" }),
+            field("f", { type: "array", items: "bytes" }),
+        ], { namespace: "com.example" });
+
+        expect(findUndefinedNames(schema)).toEqual([]);
+    });
+
+    it("lists each missing name once, wherever it is used", () => {
+        const schema = record("Top", [
+            field("a", "Missing"),
+            field("b", ["null", "com.other.Gone"]),
+            field("c", array(map("com.example.Missing"))),
+            field("d", { type: "Wrapped" }),
+        ], { namespace: "com.example" });
+
+        expect(findUndefinedNames(schema)).toEqual(["com.example.Missing", "com.other.Gone", "com.example.Wrapped"]);
+    });
+
+    it("resolves names against the namespace of the type that uses them", () => {
+        const schema = record("Top", [
+            field("a", record("com.inner.Inner", [field("h", "Hash")])),
+            field("b", fixed("Hash")),
+        ], { namespace: "com.example" });
+
+        expect(findUndefinedNames(schema)).toEqual(["com.inner.Hash"]);
     });
 });
 
@@ -244,21 +270,16 @@ describe("describeType", () => {
         expect(links(describeIn("Hash", [hash]))).toEqual(["/com.example.Hash?source=com.example.Top"]);
     });
 
-    it("links a type defined in another file without it, also inside brackets", () => {
-        const type = describeIn(array(["null", "com.other.Address"]), [], [address]);
+    it("links a type of another namespace defined in the file, also inside brackets", () => {
+        const type = describeIn(array(["null", "com.other.Address"]), [fixed("com.other.Address")]);
         expect(label(type)).toBe("ARRAY<NULL | Address>");
-        expect(links(type)).toEqual(["/com.other.Address"]);
-        expect(describeIn("com.other.Address", [], [address]).kind).toBe("record");
+        expect(links(type)).toEqual(["/com.other.Address?source=com.example.Top"]);
     });
 
-    it("prefers the definition in the file over the index", () => {
-        const local = fixed("com.other.Address");
-        expect(links(describeIn(local, [], [address]))).toEqual(["/com.other.Address?source=com.example.Top"]);
-    });
-
-    it("shows an unknown name as plain text", () => {
-        const type = describeIn("com.other.Missing", [], [address]);
-        expect(type).toEqual({ kind: "reference", parts: [{ text: "com.other.Missing" }], tooltip: "" });
+    it("shows a name the file does not define as plain text", () => {
+        expect(describeIn("com.other.Missing")).toEqual({ kind: "reference", parts: [{ text: "com.other.Missing" }], tooltip: "" });
+        expect(describeIn("Missing").parts).toEqual([{ text: "Missing" }]);
+        expect(links(describeIn(array(["null", "com.other.Missing"])))).toEqual([]);
     });
 
     it("says so when a type is malformed", () => {
@@ -314,6 +335,16 @@ describe("schema index", () => {
         ]);
         expect(entries.map(e => e.fullName)).toEqual(["Ok"]);
         expect(warnings.map(w => w.split(":")[0])).toEqual(["Skipping broken.avsc", "Skipping primitive.avsc", "Skipping union.avsc"]);
+    });
+
+    it("warns about a file that uses a type it does not define, and still lists it", () => {
+        const { entries, warnings } = buildIndex([
+            file("a.avsc", record("com.x.A", [field("b", "com.x.B"), field("c", "C")])),
+            file("b.avsc", fixed("com.x.B")),
+        ]);
+
+        expect(entries.map(e => e.fullName)).toEqual(["com.x.A", "com.x.B"]);
+        expect(warnings).toEqual(["a.avsc is not self-contained: it uses but does not define com.x.B, com.x.C"]);
     });
 
     it("keeps the first of two duplicates, whatever order the files arrive in", () => {

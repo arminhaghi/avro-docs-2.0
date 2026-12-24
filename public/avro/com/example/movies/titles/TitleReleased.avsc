@@ -2,11 +2,63 @@
   "type": "record",
   "name": "TitleReleased",
   "namespace": "com.example.movies.titles",
-  "doc": "Event published on the day a title comes out in a country.\n\nIt carries the whole title, so that consumers do not have to ask for it.",
+  "doc": "Event published on the day a title comes out in a country.\n\nIt carries a summary of the title, enough to announce it.",
   "fields": [
-    {"name": "metadata", "type": "com.example.movies.common.EventMetadata", "doc": "Standard event envelope."},
-    {"name": "title", "type": "com.example.movies.titles.Title", "doc": "The title as it was at release."},
+    {
+      "name": "metadata",
+      "type": {
+        "type": "record",
+        "name": "EventMetadata",
+        "namespace": "com.example.movies.common",
+        "doc": "Envelope carried by every change event, so that consumers can trace and de-duplicate them.\n\n- `eventId` identifies the event itself. Keep it to ignore redeliveries.\n- `traceId` ties together everything caused by one request.",
+        "fields": [
+          {"name": "eventId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Unique per event, and unchanged when it is redelivered."},
+          {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the change happened, not when it was published."},
+          {"name": "producer", "type": "string", "doc": "Service that published the event, for example `ratings-service`."},
+          {"name": "schemaVersion", "type": "int", "default": 1, "doc": "Raised on changes that consumers should know about."},
+          {"name": "traceId", "type": ["null", "string"], "default": null, "doc": "Request trace, if the change came from a request."},
+          {"name": "headers", "type": {"type": "map", "values": "string"}, "default": {}, "doc": "Transport details that are not part of the data itself."},
+          {"name": "isReplay", "type": "boolean", "default": false, "doc": "`true` when the event is sent again from the archive."}
+        ]
+      },
+      "doc": "Standard event envelope."
+    },
+    {
+      "name": "title",
+      "type": {
+        "type": "record",
+        "name": "TitleSummary",
+        "doc": "Enough about a title to show it in a list. The full `Title` record is kept once.",
+        "fields": [
+          {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "The title's identifier."},
+          {"name": "primaryTitle", "type": "string", "doc": "Title in the original language."},
+          {
+            "name": "kind",
+            "type": {
+              "type": "enum",
+              "name": "TitleKind",
+              "doc": "What sort of work a title is.",
+              "symbols": ["FILM", "SERIES", "MINISERIES", "SHORT"]
+            },
+            "doc": "Film, series and so on."
+          },
+          {"name": "releaseYear", "type": ["null", "int"], "default": null, "doc": "Year of first release, once known."}
+        ]
+      },
+      "doc": "The title that came out."
+    },
     {"name": "countryCode", "type": "string", "doc": "Country it came out in."},
+    {
+      "name": "channel",
+      "type": {
+        "type": "enum",
+        "name": "ReleaseChannel",
+        "doc": "Where an audience could first watch.",
+        "symbols": ["CINEMA", "FESTIVAL", "BROADCAST", "STREAMING", "HOME_MEDIA"]
+      },
+      "doc": "Where audiences could watch."
+    },
+    {"name": "releasedOn", "type": {"type": "int", "logicalType": "date"}, "doc": "Day of the release."},
     {"name": "isWorldPremiere", "type": "boolean", "default": false, "doc": "`true` when no audience anywhere has seen it before."}
   ]
 }

@@ -7,7 +7,34 @@
     {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
     {"name": "name", "type": "string", "doc": "For example *The Orrinvale Saga*."},
     {"name": "description", "type": ["null", "string"], "default": null, "doc": "What ties the titles together."},
-    {"name": "titles", "type": {"type": "array", "items": "com.example.movies.titles.Title"}, "default": [], "doc": "In story sequence, which may differ from release sequence."},
+    {
+      "name": "titles",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "TitleSummary",
+          "doc": "Enough about a title to show it in a list. The full `Title` record is kept once.",
+          "fields": [
+            {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "The title's identifier."},
+            {"name": "primaryTitle", "type": "string", "doc": "Title in the original language."},
+            {
+              "name": "kind",
+              "type": {
+                "type": "enum",
+                "name": "TitleKind",
+                "doc": "What sort of work a title is.",
+                "symbols": ["FILM", "SERIES", "MINISERIES", "SHORT"]
+              },
+              "doc": "Film, series and so on."
+            },
+            {"name": "releaseYear", "type": ["null", "int"], "default": null, "doc": "Year of first release, once known."}
+          ]
+        }
+      },
+      "default": [],
+      "doc": "In story sequence, which may differ from release sequence."
+    },
     {"name": "subFranchises", "type": {"type": "array", "items": "Franchise"}, "default": [], "doc": "Smaller families within this one."}
   ]
 }
