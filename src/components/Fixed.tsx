@@ -1,24 +1,19 @@
-import { PageHeader, Alert, Tag } from "antd";
-import ReactMarkdown from "react-markdown";
+import { Alert } from "antd";
+import type { JSX } from "react";
 import { logicalTypeLabel } from "../schema/describe";
 import { NamedDefinition, stringOrEmpty } from "../schema/types";
-import { tagColors } from "./TypeTag";
+import Markdown from "./Markdown";
+import PageTitle from "./PageTitle";
 
 const Fixed = ({ definition }: { definition: NamedDefinition }): JSX.Element => {
     const logical = logicalTypeLabel(definition.schema);
 
     return (
         <div style={{ padding: "24px" }}>
-            <PageHeader
-                title={definition.name}
-                tags={<Tag color={tagColors.fixed}>FIXED</Tag>}
-                style={{
-                    paddingLeft: 0,
-                }}
-            />
+            <PageTitle name={definition.name} kind="fixed" />
             <p>Fully qualified name: <strong>{definition.fullName}</strong></p>
-            <code><ReactMarkdown linkTarget="_blank">{stringOrEmpty(definition.schema.doc)}</ReactMarkdown></code>
-            <Alert message={`Size ${definition.schema.size}${logical ? `, ${logical}` : ""}`} type="info" showIcon />
+            <code><Markdown text={stringOrEmpty(definition.schema.doc)} /></code>
+            <Alert title={`Size ${definition.schema.size}${logical ? `, ${logical}` : ""}`} type="info" showIcon />
         </div>
     );
 };

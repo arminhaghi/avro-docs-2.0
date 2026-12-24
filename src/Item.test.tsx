@@ -1,5 +1,6 @@
-import { act, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, RouteComponentProps } from "react-router-dom";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate, type NavigateFunction } from "react-router";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Item from "./Item";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { SchemaIndexContext } from "./context/data";
@@ -49,18 +50,23 @@ afterEach(() => {
 });
 
 const open = (path: string) => {
-    let history!: RouteComponentProps["history"];
+    let navigate!: NavigateFunction;
+    const Page = () => {
+        navigate = useNavigate();
+        return <Item />;
+    };
     render(
-        <SchemaIndexContext.Provider value={createSchemaIndex(["A", "B", "C"].map(entry))}>
+        <SchemaIndexContext value={createSchemaIndex(["A", "B", "C"].map(entry))}>
             <MemoryRouter initialEntries={[path]}>
-                <Route path="/:item" render={(props) => {
-                    history = props.history;
-                    return <Item />;
-                }} />
+                <Routes>
+                    <Route path="/:item" element={<Page />} />
+                </Routes>
             </MemoryRouter>
-        </SchemaIndexContext.Provider>,
+        </SchemaIndexContext>,
     );
-    return (to: string) => act(() => history.push(to));
+    return (to: string) => act(async () => {
+        await navigate(to);
+    });
 };
 
 describe("Item", () => {
@@ -77,7 +83,7 @@ describe("Item", () => {
         const go = open("/com.example.A");
         await requests[0].reply(found(schema("A", "fieldOfA")));
 
-        go("/com.example.Nope");
+        await go("/com.example.Nope");
 
         expect(screen.queryByText("fieldOfA")).not.toBeInTheDocument();
         expect(screen.getByText("Schema not found!")).toBeInTheDocument();
@@ -87,7 +93,7 @@ describe("Item", () => {
         const go = open("/com.example.A");
         await requests[0].reply(found(schema("A", "fieldOfA")));
 
-        go("/com.example.B");
+        await go("/com.example.B");
         expect(screen.queryByText("fieldOfA")).not.toBeInTheDocument();
         await requests[1].reply(missing);
 
@@ -105,7 +111,7 @@ describe("Item", () => {
 
     it("ignores a response that arrives after a newer one", async () => {
         const go = open("/com.example.A");
-        go("/com.example.B");
+        await go("/com.example.B");
 
         await requests[1].reply(found(schema("B", "fieldOfB")));
         await requests[0].reply(found(schema("A", "fieldOfA")));
@@ -119,7 +125,7 @@ describe("Item", () => {
         await requests[0].reply(found(schema("A", "fieldOfA")));
         expect(screen.getByText("Size 8")).toBeInTheDocument();
 
-        go("/com.example.AHash?source=com.example.B");
+        await go("/com.example.AHash?source=com.example.B");
         await requests[1].reply(found(schema("B", "fieldOfB")));
 
         expect(screen.queryByText("Size 8")).not.toBeInTheDocument();
@@ -134,10 +140,52 @@ describe("Item", () => {
     });
 });
 
+describe("Record table", () => {
+    const record = {
+        type: "record",
+        name: "A",
+        namespace: "com.example",
+        doc: "See [the guide](https://example.com/guide).",
+        fields: [
+            { name: "colour", type: { type: "enum", name: "Colour", symbols: ["RED", "GREEN"] } },
+            { name: "child", type: { type: "record", name: "Child", fields: [{ name: "inner", type: "int" }] } },
+        ],
+    };
+    const expand = (fieldName: string) =>
+        fireEvent.click(screen.getByText(fieldName).closest("tr")!.querySelector("button.ant-table-row-expand-icon")!);
+
+    it("expands a record field to its fields and an enum field to its symbols", async () => {
+        const warnings: unknown[] = [];
+        console.error = (...args: unknown[]) => warnings.push(args);
+        open("/com.example.A");
+        await requests[0].reply(found(record));
+        expect(screen.queryByText("inner")).not.toBeInTheDocument();
+        expect(screen.queryByText("RED")).not.toBeInTheDocument();
+
+        expand("child");
+        expand("colour");
+
+        expect(screen.getByText("inner").closest("tr")).toHaveClass("ant-table-row-level-1");
+        expect(screen.getByText("RED")).toBeInTheDocument();
+        expect(document.querySelector(".ant-table-expanded-row")).toBeNull();
+        expect(warnings).toEqual([]);
+    });
+
+    it("opens links in documentation in a new tab", async () => {
+        open("/com.example.A");
+        await requests[0].reply(found(record));
+
+        const link = screen.getByRole("link", { name: "the guide" });
+        expect(link).toHaveAttribute("href", "https://example.com/guide");
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    });
+});
+
 describe("ErrorBoundary", () => {
     it("shows a message instead of a blank page", () => {
         console.error = () => undefined;
-        const Broken = (): JSX.Element => {
+        const Broken = (): never => {
             throw new Error("boom");
         };
 

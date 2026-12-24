@@ -3,14 +3,19 @@
   "name": "Avro Docs 2.0",
   "icons": [
     {
-      "src": "logo-1.png",
-      "type": "image/png",
-      "sizes": "1024x1024"
-    },
-    {
       "src": "favicon.png",
       "type": "image/png",
-      "sizes": "676x795"
+      "sizes": "64x64"
+    },
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
     }
   ],
   "start_url": ".",

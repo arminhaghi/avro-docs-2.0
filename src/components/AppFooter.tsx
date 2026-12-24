@@ -1,4 +1,5 @@
 import { Layout } from "antd";
+import type { JSX } from "react";
 
 const AppFooter = (): JSX.Element => {
     const { Footer } = Layout;

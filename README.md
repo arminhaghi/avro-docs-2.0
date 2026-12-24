@@ -11,11 +11,13 @@ The result is a static site with no backend, so it can be hosted anywhere.
 
 **[Live demo](https://arminhaghi.github.io/avro-docs-2.0/)**
 
+![The Order sample schema, with nested records and an enum expanded](docs/screenshot.png)
+
 Inspired by [avrodoc](https://github.com/ept/avrodoc).
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org/) 18 or newer.
+You need [Node.js](https://nodejs.org/) 24 (22.18 or newer also works).
 
 ```bash
 git clone https://github.com/arminhaghi/avro-docs-2.0.git
@@ -24,7 +26,7 @@ npm install
 ```
 
 1. Replace the sample schemas in `public/avro/` with your own (see [Adding your schemas](#adding-your-schemas)).
-2. Run `npm start` to preview the site at http://localhost:3000.
+2. Run `npm start` to preview the site at http://localhost:5173.
 3. Run `npm run build` to produce the finished site in the `build/` folder.
 
 ## Adding your schemas
@@ -35,7 +37,7 @@ Put your `.avsc` files anywhere under `public/avro/`. Sub-folders are fine, and 
 - **Only top-level types appear in search.** Types defined inside another schema are reached through links on the parent's page.
 - **A type can refer to the top-level type of another file** by its full name, for example `"type": "com.example.Person"`. The reference becomes a link to that type's page.
 
-The list of schemas is generated when you run `npm start` or `npm run build`. A file that is not valid JSON, or whose top level is not a named type, is skipped with a warning in the terminal. If two files define the same full name, the first one by file path is used. After adding, removing or renaming a file, restart `npm start` to pick up the change.
+The list of schemas is generated when you run `npm start` or `npm run build`. A file that is not valid JSON, or whose top level is not a named type, is skipped with a warning in the terminal. If two files define the same full name, the first one by file path is used. While `npm start` is running, adding, editing or removing a file updates the list and reloads the page.
 
 The `public/avro/` folder ships with sample schemas that you can delete. `com/example/shop/Order.avsc` shows most of the supported features on one page.
 
@@ -46,13 +48,12 @@ The `public/avro/` folder ships with sample schemas that you can delete. `com/ex
 - The site uses relative URLs and hash-based routing (`/#/com.example.Person`), so it works at the root of a domain or under any sub-path, with no rewrite rules.
 - It must be served over HTTP. Opening `build/index.html` straight from disk does not work, because browsers block the requests that load the schema files.
 
-To publish to GitHub Pages from your own fork, run:
+### GitHub Pages
 
-```bash
-npm run deploy
-```
+The repository includes a workflow, `.github/workflows/deploy.yml`, that builds the site and publishes it to GitHub Pages on every push to `main`. It can also be started by hand from the Actions tab. To use it in your own fork, change two settings once:
 
-This builds the site and pushes it to the `gh-pages` branch of your `origin` remote.
+1. Under **Settings > Pages**, set **Source** to **GitHub Actions**.
+2. Under **Settings > Environments > github-pages**, make sure `main` is allowed as a deployment branch.
 
 ## What is supported
 
@@ -79,14 +80,15 @@ Known limitations:
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Generates the schema list and starts a development server with live reload |
+| `npm start` | Generates the schema list and starts a development server with live reload at http://localhost:5173 |
 | `npm run build` | Generates the schema list and builds the production site into `build/` |
+| `npm run preview` | Serves the built `build/` folder at http://localhost:4173 |
 | `npm test` | Runs the unit tests |
 | `npm run lint` | Checks the source with ESLint |
+| `npm run typecheck` | Checks the types with TypeScript |
 | `npm run generate-list` | Regenerates the schema list only |
-| `npm run deploy` | Builds and publishes to GitHub Pages |
 
-The app is written in TypeScript with React and [Ant Design](https://ant.design/), and was bootstrapped with [Create React App](https://create-react-app.dev/).
+The app is written in TypeScript with React and [Ant Design](https://ant.design/), built with [Vite](https://vite.dev/) and tested with [Vitest](https://vitest.dev/). Pull requests are checked by `.github/workflows/ci.yml`, which runs lint, type-check, tests and a build.
 
 ## Contributing
 

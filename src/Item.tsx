@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useParams, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useState, type JSX } from "react";
+import { useParams, useLocation } from "react-router";
 import Enum from "./components/Enum";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ErrorMessage from "./components/ErrorMessage";
@@ -50,7 +50,7 @@ const SchemaPage = ({ item, source }: PageProps): JSX.Element => {
         const controller = new AbortController();
         const load = async () => {
             try {
-                const response = await fetch(schemaUrl(process.env.PUBLIC_URL, path), {
+                const response = await fetch(schemaUrl(import.meta.env.BASE_URL, path), {
                     headers: { Accept: "application/json" },
                     signal: controller.signal,
                 });
@@ -104,7 +104,8 @@ const SchemaPage = ({ item, source }: PageProps): JSX.Element => {
 };
 
 const Item = (): JSX.Element => {
-    const { item } = useParams<{ item: string }>();
+    // The route that renders this page always has the parameter.
+    const item = useParams<{ item: string }>().item!;
     const source = new URLSearchParams(useLocation().search).get("source") || undefined;
 
     return (

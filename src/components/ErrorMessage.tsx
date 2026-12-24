@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import errorImage from "../error.png";
 
 interface PropsType {

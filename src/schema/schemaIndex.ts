@@ -71,6 +71,7 @@ export function groupByNamespace(index: SchemaIndex): { label: string; entries: 
     return Array.from(groups, ([label, entries]) => ({ label, entries }));
 }
 
-export function schemaUrl(publicUrl: string, path: string): string {
-    return `${publicUrl}/avro/${path.split("/").map(encodeURIComponent).join("/")}`;
+/** `baseUrl` is where the app is served from, such as "./" or "/", with or without the slash. */
+export function schemaUrl(baseUrl: string, path: string): string {
+    return `${baseUrl.replace(/\/$/, "")}/avro/${path.split("/").map(encodeURIComponent).join("/")}`;
 }

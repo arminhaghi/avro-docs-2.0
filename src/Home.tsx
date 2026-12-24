@@ -1,4 +1,5 @@
 import { Layout } from "antd";
+import type { JSX } from "react";
 import SchemaSearch from "./components/SchemaSearch";
 import logo from "./components/logo-1.png";
 
@@ -15,6 +16,7 @@ const Home = (): JSX.Element => {
                 <div style={{ marginTop: 100, textAlign: "center" }}>
                     <h2 style={{ color: "white" }}>Start by selecting or searching for a type</h2>
                     <SchemaSearch
+                        className="home-search"
                         style={{ width: "50%", minWidth: 280 }}
                         placeholder="Search for a schema"
                         size="large"

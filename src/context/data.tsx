@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, use } from "react";
 import { createSchemaIndex, IndexEntry, SchemaIndex } from "../schema/schemaIndex";
 import entries from "../schema-index.json";
 
@@ -6,5 +6,5 @@ import entries from "../schema-index.json";
 export const SchemaIndexContext = createContext<SchemaIndex>(createSchemaIndex(entries as IndexEntry[]));
 
 export function useSchemaIndex(): SchemaIndex {
-    return useContext(SchemaIndexContext);
+    return use(SchemaIndexContext);
 }

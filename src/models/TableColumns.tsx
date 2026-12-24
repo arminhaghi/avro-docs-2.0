@@ -1,10 +1,11 @@
-import { Badge } from "antd";
-import ReactMarkdown from "react-markdown";
+import { Badge, type TableColumnsType } from "antd";
+import type { JSX } from "react";
+import Markdown from "../components/Markdown";
 import TypeTags from "../components/TypeTag";
 import type { TypeDescription } from "../schema/describe";
-import type { EnumRow } from "../schema/rows";
+import type { EnumRow, FieldRow } from "../schema/rows";
 
-export const RecordColumns = [
+export const RecordColumns: TableColumnsType<Omit<FieldRow, "children" | "enumRows">> = [
     {
         title: "Name",
         dataIndex: "name",
@@ -26,11 +27,11 @@ export const RecordColumns = [
         title: "Documentation",
         dataIndex: "doc",
         key: "docs",
-        render: (text: string): JSX.Element => <ReactMarkdown linkTarget="_blank">{text}</ReactMarkdown>,
+        render: (text: string): JSX.Element => <Markdown text={text} />,
     },
 ];
 
-export const EnumColumns = [
+export const EnumColumns: TableColumnsType<EnumRow> = [
     {
         title: "Options",
         dataIndex: "option",
@@ -40,8 +41,6 @@ export const EnumColumns = [
                 <span>{option.title}</span>
                 {option.default ? <Badge offset={[40, 0]} count="deserialization default value" style={{ backgroundColor: "#108ee9" }} /> : null}
             </>
-
         ),
-
     },
 ];

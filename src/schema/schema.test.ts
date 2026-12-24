@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { collectNamedTypes, toNamedDefinition } from "./collect";
 import { describeType, SchemaContext, TypeDescription } from "./describe";
 import { resolveName, resolveReference } from "./names";
@@ -333,5 +334,10 @@ describe("schema index", () => {
 
     it("escapes each part of the file path in the URL", () => {
         expect(schemaUrl(".", "my dir/a#b.avsc")).toBe("./avro/my%20dir/a%23b.avsc");
+    });
+
+    it("does not double the slash after the base URL", () => {
+        expect(schemaUrl("./", "a.avsc")).toBe("./avro/a.avsc");
+        expect(schemaUrl("/", "a.avsc")).toBe("/avro/a.avsc");
     });
 });

@@ -1,5 +1,6 @@
 import { Layout } from "antd";
-import { Link } from "react-router-dom";
+import type { JSX } from "react";
+import { Link } from "react-router";
 import SchemaSearch from "./SchemaSearch";
 import smallLogo from "./small-logo.png";
 

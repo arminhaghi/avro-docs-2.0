@@ -1,9 +1,10 @@
 import { Layout } from "antd";
+import type { JSX, ReactNode } from "react";
 import AppFooter from "./AppFooter";
 import AppHeader from "./AppHeader";
 
 interface PropsType {
-    children: JSX.Element | JSX.Element[];
+    children: ReactNode;
 }
 
 const AppLayout = (props: PropsType): JSX.Element => {
