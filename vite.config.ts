@@ -56,5 +56,7 @@ export default defineConfig({
         environment: "jsdom",
         include: ["src/**/*.test.{ts,tsx}", "bin/**/*.test.ts"],
         setupFiles: "./src/setupTests.ts",
+        // Stylesheets are left empty in tests. This one is also read as text, by the test of the column caps.
+        css: { include: /App\.css\?raw$/ },
     },
 });
