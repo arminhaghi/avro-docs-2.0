@@ -1,0 +1,49 @@
+name: Publish to npm
+
+# Publishes with npm trusted publishing, so there is no token to store or rotate.
+# Needs a trusted publisher under the package's Settings on npmjs.com: this repository,
+# the workflow filename "publish.yml", and "npm publish" among the allowed actions.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+# One publish at a time; a running one is allowed to finish.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lets npm exchange the job's identity for a short-lived publish credential.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      # No dependency cache here: a release build should not trust what an earlier run saved.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check that the release tag matches the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The release tag is $TAG, but package.json is at $version, which needs the tag v$version."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:package
+      - run: npm run check-pack
+      # The package is already built and checked, so skip "prepack" and publish exactly that.
+      - run: npm publish --ignore-scripts

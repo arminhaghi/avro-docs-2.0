@@ -16,7 +16,6 @@
     "type": "git",
     "url": "git+https://github.com/arminhaghi/avro-docs.git"
   },
-  "private": true,
   "license": "MIT",
   "type": "module",
   "bin": {

@@ -216,6 +216,7 @@ How the pieces fit:
 - `src/` is the app, written in TypeScript with React and [Ant Design](https://ant.design/) and built with [Vite](https://vite.dev/) into `dist/app/`. It loads `schema-index.json` when it starts, and each schema file when its page is opened.
 - `bin/` is the command. It is bundled, together with the code in `src/schema/` that builds the schema list, into the single file `dist/cli.js`.
 - Tests run with [Vitest](https://vitest.dev/). Pull requests are checked by `.github/workflows/ci.yml`, which runs lint, type-check, tests, a build and the package check. `.github/workflows/deploy.yml` publishes the demo to GitHub Pages on every push to `main`.
+- Releases go to npm from `.github/workflows/publish.yml`. Set the new version in `package.json`, merge that to `main`, then publish a GitHub release whose tag is the version with a `v` in front, such as `v3.0.1`. The workflow runs the same checks as a pull request and publishes the package; it stops if the tag and the version differ.
 
 ## Contributing
 
