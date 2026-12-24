@@ -30,7 +30,20 @@
       "doc": "Where the production stands."
     },
     {"name": "synopsis", "type": ["null", "string"], "default": null, "doc": "One paragraph, free of spoilers."},
-    {"name": "genres", "type": {"type": "array", "items": "com.example.movies.titles.Genre"}, "default": [], "doc": "Most fitting first."},
+    {
+      "name": "genres",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "enum",
+          "name": "Genre",
+          "doc": "Broad genre of a title. A title can have **several**, the most fitting one first.\n\n- `DOCUMENTARY` is for factual work, including factual series\n- `ANIMATION` describes the technique, so it is usually paired with another genre",
+          "symbols": ["ACTION", "ADVENTURE", "ANIMATION", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FANTASY", "HORROR", "MYSTERY", "ROMANCE", "SCIENCE_FICTION", "THRILLER"]
+        }
+      },
+      "default": [],
+      "doc": "Most fitting first."
+    },
     {
       "name": "localizedTitles",
       "type": {
@@ -39,10 +52,7 @@
           "type": "record",
           "name": "LocalizedTitle",
           "doc": "The title as used in one market.",
-          "fields": [
-            {"name": "title", "type": "string", "doc": "Title shown to users."},
-            {"name": "tagline", "type": ["null", "string"], "default": null, "doc": "Line used on the poster."}
-          ]
+          "fields": [{"name": "title", "type": "string", "doc": "Title shown to users."}, {"name": "tagline", "type": ["null", "string"], "default": null, "doc": "Line used on the poster."}]
         }
       },
       "default": {},
@@ -156,24 +166,148 @@
           "type": "record",
           "name": "StagePlay",
           "doc": "A play or musical that was adapted.",
-          "fields": [
-            {"name": "playTitle", "type": "string", "doc": "Title of the play."},
-            {"name": "playwright", "type": "string", "doc": "Who wrote it."}
-          ]
+          "fields": [{"name": "playTitle", "type": "string", "doc": "Title of the play."}, {"name": "playwright", "type": "string", "doc": "Who wrote it."}]
         },
         {
           "type": "record",
           "name": "TrueStory",
           "doc": "Real events that inspired the title.",
-          "fields": [
-            {"name": "summary", "type": "string", "doc": "What happened, briefly."}
-          ]
+          "fields": [{"name": "summary", "type": "string", "doc": "What happened, briefly."}]
         }
       ],
       "default": null,
       "doc": "`null` for an original screenplay."
     },
-    {"name": "credits", "type": {"type": "array", "items": "com.example.movies.people.Credit"}, "default": [], "doc": "Cast and crew, in billing sequence."},
+    {
+      "name": "credits",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "Credit",
+          "namespace": "com.example.movies.people",
+          "doc": "One person's part in one title.\n\nSomeone who both directs and acts has *two* credits.",
+          "fields": [
+            {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+            {"name": "titleId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Title worked on."},
+            {"name": "episodeId", "type": ["null", {"type": "string", "logicalType": "uuid"}], "default": null, "doc": "Set when the credit is for a single episode."},
+            {
+              "name": "person",
+              "type": {
+                "type": "record",
+                "name": "PersonSummary",
+                "doc": "Enough about a person to show them in a list. The full `Person` record is kept once.",
+                "fields": [
+                  {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "The person's identifier."},
+                  {"name": "displayName", "type": "string", "doc": "Name as usually credited."},
+                  {
+                    "name": "knownFor",
+                    "type": {
+                      "type": "enum",
+                      "name": "Profession",
+                      "doc": "The line of work a person is mainly known for.",
+                      "symbols": ["UNKNOWN", "ACTING", "DIRECTING", "WRITING", "PRODUCING", "COMPOSING"],
+                      "default": "UNKNOWN"
+                    },
+                    "default": "UNKNOWN",
+                    "doc": "Main line of work."
+                  },
+                  {
+                    "name": "portrait",
+                    "type": [
+                      "null",
+                      {
+                        "type": "record",
+                        "name": "Image",
+                        "namespace": "com.example.movies.common",
+                        "doc": "A poster, still or portrait.",
+                        "fields": [
+                          {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+                          {"name": "url", "type": "string", "doc": "Where the original file is served from."},
+                          {
+                            "name": "kind",
+                            "type": {
+                              "type": "enum",
+                              "name": "ImageKind",
+                              "doc": "What a picture shows.",
+                              "symbols": ["STILL", "POSTER", "BACKDROP", "PORTRAIT"],
+                              "default": "STILL"
+                            },
+                            "default": "STILL",
+                            "doc": "Decides where the picture is used."
+                          },
+                          {"name": "width", "type": "int", "doc": "In pixels."},
+                          {"name": "height", "type": "int", "doc": "In pixels."},
+                          {"name": "aspectRatio", "type": "float", "doc": "Width divided by height."},
+                          {"name": "captions", "type": {"type": "map", "values": "string"}, "default": {}, "doc": "Caption keyed by locale, for example `en-GB`."},
+                          {"name": "placeholder", "type": ["null", "bytes"], "default": null, "doc": "A few bytes of blurred preview, shown while the picture loads."},
+                          {
+                            "name": "contentHash",
+                            "type": {
+                              "type": "fixed",
+                              "name": "Sha256",
+                              "size": 32,
+                              "doc": "A SHA-256 digest, stored as its 32 raw bytes.\n\nUsed to tell whether two uploaded images are the same file."
+                            },
+                            "doc": "Digest of the original file."
+                          }
+                        ]
+                      }
+                    ],
+                    "default": null,
+                    "doc": "Main photo."
+                  }
+                ]
+              },
+              "doc": "Who is credited."
+            },
+            {
+              "name": "part",
+              "type": [
+                {
+                  "type": "record",
+                  "name": "ActingPart",
+                  "doc": "A role played on screen or heard.",
+                  "fields": [
+                    {"name": "character", "type": "string", "doc": "Name of the character."},
+                    {"name": "billingPosition", "type": "int", "doc": "Place in the cast list, starting at 1."},
+                    {"name": "voiceOnly", "type": "boolean", "default": false, "doc": "`true` for narration and animation."}
+                  ]
+                },
+                {
+                  "type": "record",
+                  "name": "CrewPosition",
+                  "doc": "A job behind the camera.",
+                  "fields": [
+                    {
+                      "name": "department",
+                      "type": {
+                        "type": "enum",
+                        "name": "CrewDepartment",
+                        "doc": "Department of a film crew.",
+                        "symbols": ["DIRECTION", "WRITING", "PRODUCTION", "CAMERA", "SOUND", "EDITING", "DESIGN"]
+                      },
+                      "doc": "Where the job belongs."
+                    },
+                    {"name": "job", "type": "string", "doc": "For example `Director of photography`."}
+                  ]
+                },
+                {
+                  "type": "record",
+                  "name": "SelfAppearance",
+                  "doc": "A person appearing as themselves, mostly in documentaries.",
+                  "fields": [{"name": "description", "type": "string", "default": "Themselves", "doc": "For example `Narrator` or `Interviewee`."}]
+                }
+              ],
+              "doc": "What they did."
+            },
+            {"name": "uncredited", "type": "boolean", "default": false, "doc": "`true` when the person is missing from the titles on screen."}
+          ]
+        }
+      },
+      "default": [],
+      "doc": "Cast and crew, in billing sequence."
+    },
     {"name": "artwork", "type": {"type": "array", "items": "com.example.movies.common.Image"}, "default": [], "doc": "The first poster is the main one."},
     {
       "name": "boxOffice",
@@ -184,7 +318,34 @@
           "name": "BoxOffice",
           "doc": "What a film cost and what it took in cinemas.",
           "fields": [
-            {"name": "budget", "type": ["null", "com.example.movies.common.CurrencyAmount"], "default": null, "doc": "Cost of production."},
+            {
+              "name": "budget",
+              "type": [
+                "null",
+                {
+                  "type": "record",
+                  "name": "CurrencyAmount",
+                  "namespace": "com.example.movies.common",
+                  "doc": "An amount in one currency, used for figures such as a film's budget or box office takings.",
+                  "fields": [
+                    {"name": "amount", "type": {"type": "bytes", "logicalType": "decimal", "precision": 15, "scale": 2}, "doc": "Exact value in major units, for example `2500000.00`."},
+                    {
+                      "name": "currency",
+                      "type": {
+                        "type": "enum",
+                        "name": "CurrencyCode",
+                        "doc": "Currencies that figures are reported in.",
+                        "symbols": ["EUR", "GBP", "USD", "SEK", "JPY"]
+                      },
+                      "doc": "[ISO 4217](https://en.wikipedia.org/wiki/ISO_4217) currency code."
+                    },
+                    {"name": "isEstimate", "type": "boolean", "default": false, "doc": "`true` when the figure has not been confirmed by the producers."}
+                  ]
+                }
+              ],
+              "default": null,
+              "doc": "Cost of production."
+            },
             {"name": "openingWeekend", "type": ["null", "com.example.movies.common.CurrencyAmount"], "default": null, "doc": "Takings in the first three days."},
             {"name": "worldwideTotal", "type": ["null", "com.example.movies.common.CurrencyAmount"], "default": null, "doc": "Takings in all countries so far."}
           ]
@@ -200,7 +361,12 @@
         "name": "RatingSummary",
         "doc": "What users of the site think, added up.",
         "fields": [
-          {"name": "average", "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 4, "scale": 1}], "default": null, "doc": "Weighted mean from 1 to 100. `null` until there are enough ratings."},
+          {
+            "name": "average",
+            "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 4, "scale": 1}],
+            "default": null,
+            "doc": "Weighted mean from 1 to 100. `null` until there are enough ratings."
+          },
           {"name": "ratingCount", "type": "long", "default": 0, "doc": "Ratings counted."},
           {"name": "distribution", "type": {"type": "array", "items": "long"}, "default": [], "doc": "Ratings in each band of ten points, lowest band first."}
         ]
@@ -208,12 +374,7 @@
       "default": {},
       "doc": "Recalculated every hour from `Rating` records."
     },
-    {
-      "name": "technical",
-      "type": {"type": "map", "values": ["null", "boolean", "long", "double", "string"]},
-      "default": {},
-      "doc": "Facts such as `aspectRatio` or `blackAndWhite`."
-    },
+    {"name": "technical", "type": {"type": "map", "values": ["null", "boolean", "long", "double", "string"]}, "default": {}, "doc": "Facts such as `aspectRatio` or `blackAndWhite`."},
     {"name": "isAdult", "type": "boolean", "default": false, "doc": "Hidden from searches unless the user asks for adult titles."},
     {"name": "updatedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "Last change to any field."}
   ]

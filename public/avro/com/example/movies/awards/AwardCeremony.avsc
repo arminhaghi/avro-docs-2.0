@@ -31,7 +31,113 @@
           "fields": [
             {"name": "name", "type": "string", "doc": "For example `Best original score`."},
             {"name": "presenters", "type": {"type": "array", "items": ["null", "string"]}, "default": [], "doc": "`null` for a presenter not yet announced."},
-            {"name": "nominations", "type": {"type": "array", "items": "com.example.movies.awards.Nomination"}, "default": [], "doc": "Everyone in the running."}
+            {
+              "name": "nominations",
+              "type": {
+                "type": "array",
+                "items": {
+                  "type": "record",
+                  "name": "Nomination",
+                  "doc": "A title, and often the people behind it, put forward for one prize.",
+                  "fields": [
+                    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+                    {"name": "ceremonyId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Ceremony it belongs to."},
+                    {"name": "category", "type": "string", "doc": "Name of the prize."},
+                    {"name": "titleId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Title nominated."},
+                    {
+                      "name": "nominees",
+                      "type": {
+                        "type": "array",
+                        "items": {
+                          "type": "record",
+                          "name": "PersonSummary",
+                          "namespace": "com.example.movies.people",
+                          "doc": "Enough about a person to show them in a list. The full `Person` record is kept once.",
+                          "fields": [
+                            {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "The person's identifier."},
+                            {"name": "displayName", "type": "string", "doc": "Name as usually credited."},
+                            {
+                              "name": "knownFor",
+                              "type": {
+                                "type": "enum",
+                                "name": "Profession",
+                                "doc": "The line of work a person is mainly known for.",
+                                "symbols": ["UNKNOWN", "ACTING", "DIRECTING", "WRITING", "PRODUCING", "COMPOSING"],
+                                "default": "UNKNOWN"
+                              },
+                              "default": "UNKNOWN",
+                              "doc": "Main line of work."
+                            },
+                            {
+                              "name": "portrait",
+                              "type": [
+                                "null",
+                                {
+                                  "type": "record",
+                                  "name": "Image",
+                                  "namespace": "com.example.movies.common",
+                                  "doc": "A poster, still or portrait.",
+                                  "fields": [
+                                    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+                                    {"name": "url", "type": "string", "doc": "Where the original file is served from."},
+                                    {
+                                      "name": "kind",
+                                      "type": {
+                                        "type": "enum",
+                                        "name": "ImageKind",
+                                        "doc": "What a picture shows.",
+                                        "symbols": ["STILL", "POSTER", "BACKDROP", "PORTRAIT"],
+                                        "default": "STILL"
+                                      },
+                                      "default": "STILL",
+                                      "doc": "Decides where the picture is used."
+                                    },
+                                    {"name": "width", "type": "int", "doc": "In pixels."},
+                                    {"name": "height", "type": "int", "doc": "In pixels."},
+                                    {"name": "aspectRatio", "type": "float", "doc": "Width divided by height."},
+                                    {"name": "captions", "type": {"type": "map", "values": "string"}, "default": {}, "doc": "Caption keyed by locale, for example `en-GB`."},
+                                    {"name": "placeholder", "type": ["null", "bytes"], "default": null, "doc": "A few bytes of blurred preview, shown while the picture loads."},
+                                    {
+                                      "name": "contentHash",
+                                      "type": {
+                                        "type": "fixed",
+                                        "name": "Sha256",
+                                        "size": 32,
+                                        "doc": "A SHA-256 digest, stored as its 32 raw bytes.\n\nUsed to tell whether two uploaded images are the same file."
+                                      },
+                                      "doc": "Digest of the original file."
+                                    }
+                                  ]
+                                }
+                              ],
+                              "default": null,
+                              "doc": "Main photo."
+                            }
+                          ]
+                        }
+                      },
+                      "default": [],
+                      "doc": "Empty when the prize goes to the title as a whole."
+                    },
+                    {
+                      "name": "outcome",
+                      "type": {
+                        "type": "enum",
+                        "name": "NominationOutcome",
+                        "doc": "How a nomination ended.",
+                        "symbols": ["PENDING", "WON", "NOT_WON", "WITHDRAWN"],
+                        "default": "PENDING"
+                      },
+                      "default": "PENDING",
+                      "doc": "`PENDING` until the ceremony."
+                    },
+                    {"name": "citation", "type": ["null", "string"], "default": null, "doc": "The jury's words for a winner."}
+                  ]
+                }
+              },
+              "default": [],
+              "doc": "Everyone in the running."
+            }
           ]
         }
       },

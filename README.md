@@ -35,9 +35,9 @@ Put your `.avsc` files anywhere under `public/avro/`. Sub-folders are fine, and 
 
 - **One top-level named type per file.** The top-level type must be a record, enum or fixed with a `name`. A `namespace` is optional; types without one are grouped under "(no namespace)" in the search box.
 - **Only top-level types appear in search.** Types defined inside another schema are reached through links on the parent's page.
-- **A type can refer to the top-level type of another file** by its full name, for example `"type": "com.example.movies.people.Person"`. The reference becomes a link to that type's page.
+- **Each file must be self-contained**, as the Avro specification requires: every named type is defined in the file before it is used by name. There is no linking between files. If you write Avro IDL with imports, generate `.avsc` files from it and use those.
 
-The list of schemas is generated when you run `npm start` or `npm run build`. A file that is not valid JSON, or whose top level is not a named type, is skipped with a warning in the terminal. If two files define the same full name, the first one by file path is used. While `npm start` is running, adding, editing or removing a file updates the list and reloads the page.
+The list of schemas is generated when you run `npm start` or `npm run build`. A file that is not valid JSON, or whose top level is not a named type, is skipped with a warning in the terminal. A file that uses a type name it never defines is still listed, with a warning, and that name is shown as plain text. If two files define the same full name, the first one by file path is used. While `npm start` is running, adding, editing or removing a file updates the list and reloads the page.
 
 The `public/avro/` folder ships with 16 sample schemas that model a fictional film and television database (titles, people, ratings, lists and awards). Delete them when you add your own. `com/example/movies/titles/Title.avsc` shows most of the supported features on one page.
 
@@ -68,13 +68,10 @@ The repository includes a workflow, `.github/workflows/deploy.yml`, that builds 
 | `doc` attributes | Rendered as Markdown |
 | Nested records | Expand in place through any mix of arrays, maps and nullable unions |
 | Recursive types | Supported, including records that refer to each other |
-| References to other files | Linked when they name another file's top-level type |
 
 Known limitations:
 
 - Only `.avsc` files are read. Avro IDL (`.avdl`) and protocol (`.avpr`) files are not.
-- A reference to a type nested inside a different file is shown as plain text, not as a link.
-- A record defined in another file is linked but does not expand in place.
 - `aliases` are accepted but not displayed.
 
 ## Development
@@ -84,7 +81,7 @@ Known limitations:
 | `npm start` | Generates the schema list and starts a development server with live reload at http://localhost:5173 |
 | `npm run build` | Generates the schema list and builds the production site into `build/` |
 | `npm run preview` | Serves the built `build/` folder at http://localhost:4173 |
-| `npm test` | Runs the unit tests |
+| `npm test` | Runs the unit tests, and checks the bundled sample schemas with a real Avro parser |
 | `npm run lint` | Checks the source with ESLint |
 | `npm run typecheck` | Checks the types with TypeScript |
 | `npm run generate-list` | Regenerates the schema list only |

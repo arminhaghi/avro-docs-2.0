@@ -98,6 +98,14 @@ describe("Item", () => {
         expect(screen.getByText("Schema not found!")).toBeInTheDocument();
     });
 
+    it("does not link a name the file does not define, even if another file has that type", async () => {
+        open("/com.example.A");
+        await requests[0].reply(found({ ...schema("A", "fieldOfA"), fields: [{ name: "other", type: "com.example.B" }] }));
+
+        expect(screen.getByText("com.example.B")).toBeInTheDocument();
+        expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
     it("treats a non-OK response as not found", async () => {
         const go = open("/com.example.A");
         await requests[0].reply(found(schema("A", "fieldOfA")));

@@ -8,7 +8,7 @@ import Fixed from "./components/Fixed";
 import Record from "./components/Record";
 import { useSchemaIndex } from "./context/data";
 import { collectNamedTypes, toNamedDefinition } from "./schema/collect";
-import { SchemaIndex, schemaUrl } from "./schema/schemaIndex";
+import { schemaUrl } from "./schema/schemaIndex";
 
 interface PageProps {
     item: string;
@@ -24,7 +24,7 @@ const NOT_FOUND = "Schema not found!";
 const UNREADABLE = "Schema could not be loaded!";
 
 /** Turns a loaded file into what the page shows, or undefined if the file is not a schema. */
-function readSchema(schema: unknown, { item, source }: PageProps, index: SchemaIndex) {
+function readSchema(schema: unknown, { item, source }: PageProps) {
     const topLevel = toNamedDefinition(schema, "");
     if (!topLevel) {
         return undefined;
@@ -32,7 +32,7 @@ function readSchema(schema: unknown, { item, source }: PageProps, index: SchemaI
     const definitions = collectNamedTypes(schema);
     return {
         definition: source ? definitions.get(item) : topLevel,
-        context: { sourceName: source ?? item, definitions, index },
+        context: { sourceName: source ?? item, definitions },
     };
 }
 
@@ -72,8 +72,8 @@ const SchemaPage = ({ item, source }: PageProps): JSX.Element => {
     }, [path]);
 
     const page = useMemo(
-        () => state.status === "loaded" ? readSchema(state.schema, { item, source }, index) : undefined,
-        [state, item, source, index],
+        () => state.status === "loaded" ? readSchema(state.schema, { item, source }) : undefined,
+        [state, item, source],
     );
 
     if (path === undefined) {

@@ -4,8 +4,56 @@
   "namespace": "com.example.movies.ratings",
   "doc": "Event published when a user rates a title, or changes a rating.",
   "fields": [
-    {"name": "metadata", "type": "com.example.movies.common.EventMetadata", "doc": "Standard event envelope."},
-    {"name": "rating", "type": "com.example.movies.ratings.Rating", "doc": "The rating as it now stands."},
+    {
+      "name": "metadata",
+      "type": {
+        "type": "record",
+        "name": "EventMetadata",
+        "namespace": "com.example.movies.common",
+        "doc": "Envelope carried by every change event, so that consumers can trace and de-duplicate them.\n\n- `eventId` identifies the event itself. Keep it to ignore redeliveries.\n- `traceId` ties together everything caused by one request.",
+        "fields": [
+          {"name": "eventId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Unique per event, and unchanged when it is redelivered."},
+          {"name": "occurredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the change happened, not when it was published."},
+          {"name": "producer", "type": "string", "doc": "Service that published the event, for example `ratings-service`."},
+          {"name": "schemaVersion", "type": "int", "default": 1, "doc": "Raised on changes that consumers should know about."},
+          {"name": "traceId", "type": ["null", "string"], "default": null, "doc": "Request trace, if the change came from a request."},
+          {"name": "headers", "type": {"type": "map", "values": "string"}, "default": {}, "doc": "Transport details that are not part of the data itself."},
+          {"name": "isReplay", "type": "boolean", "default": false, "doc": "`true` when the event is sent again from the archive."}
+        ]
+      },
+      "doc": "Standard event envelope."
+    },
+    {
+      "name": "rating",
+      "type": {
+        "type": "record",
+        "name": "Rating",
+        "doc": "One user's score for one title or episode. Rating again **replaces** the earlier score.",
+        "fields": [
+          {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+          {"name": "userId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Who rated."},
+          {"name": "titleId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "What was rated."},
+          {"name": "episodeId", "type": ["null", {"type": "string", "logicalType": "uuid"}], "default": null, "doc": "Set when a single episode was rated."},
+          {"name": "score", "type": "int", "doc": "From 1 to 100."},
+          {
+            "name": "weight",
+            "type": {
+              "type": "fixed",
+              "name": "RatingWeight",
+              "size": 4,
+              "logicalType": "decimal",
+              "precision": 7,
+              "scale": 6,
+              "doc": "How much one rating counts towards the average, from 0 to 1. Lowered when a burst of votes looks organised."
+            },
+            "doc": "Share this rating has in the average."
+          },
+          {"name": "ratedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the score was first given."},
+          {"name": "updatedAt", "type": ["null", {"type": "long", "logicalType": "timestamp-millis"}], "default": null, "doc": "`null` if never changed."}
+        ]
+      },
+      "doc": "The rating as it now stands."
+    },
     {"name": "previousScore", "type": ["null", "int"], "default": null, "doc": "`null` for a first rating."}
   ]
 }

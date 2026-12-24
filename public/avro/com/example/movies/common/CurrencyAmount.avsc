@@ -4,11 +4,7 @@
   "namespace": "com.example.movies.common",
   "doc": "An amount in one currency, used for figures such as a film's budget or box office takings.",
   "fields": [
-    {
-      "name": "amount",
-      "type": {"type": "bytes", "logicalType": "decimal", "precision": 15, "scale": 2},
-      "doc": "Exact value in major units, for example `2500000.00`."
-    },
+    {"name": "amount", "type": {"type": "bytes", "logicalType": "decimal", "precision": 15, "scale": 2}, "doc": "Exact value in major units, for example `2500000.00`."},
     {
       "name": "currency",
       "type": {
