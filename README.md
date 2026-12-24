@@ -3,7 +3,7 @@
 Avro Docs turns a folder of [Apache Avro](https://avro.apache.org/) schema files (`.avsc`) into a browsable documentation website.
 
 - Search every schema by name or namespace.
-- See each record's fields with their types, defaults and documentation.
+- See each record's fields with their types, defaults and documentation. Long descriptions and defaults are collapsed until you ask for more.
 - Expand nested records in place, or follow a link to a nested type's own page.
 - Write `doc` attributes in [Markdown](https://commonmark.org/help/); they are rendered as formatted text.
 - View any type as JSON and copy it. A nested type is copied as a self-contained schema.
@@ -199,7 +199,7 @@ npm install
 npm start
 ```
 
-`npm start` opens the app at http://localhost:5173 with the sample schemas from `samples/`, and reloads when the app's source or a sample changes. The 16 samples model a fictional film and television database (titles, people, ratings, lists and awards); `samples/com/example/movies/titles/Title.avsc` shows most of the supported features on one page. They are the content of the live demo and are not part of the published package.
+`npm start` opens the app at http://localhost:5173 with the sample schemas from `samples/`, and reloads when the app's source or a sample changes. The 17 samples model a fictional film and television database (titles, people, ratings, lists, awards and film preservation); `samples/com/example/movies/titles/Title.avsc` shows most of the supported features on one page, and `samples/com/example/movies/preservation/RestorationProject.avsc` shows long, Markdown-heavy documentation. They are the content of the live demo and are not part of the published package.
 
 | Command | What it does |
 | --- | --- |

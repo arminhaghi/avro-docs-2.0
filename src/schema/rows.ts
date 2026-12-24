@@ -64,6 +64,10 @@ function nestedRecord(type: unknown, namespace: string, context: SchemaContext):
     return definition?.kind === "record" ? definition : undefined;
 }
 
+/** Whether any of the fields, or of the fields nested in them, has a default. */
+export const hasDefault = (rows: FieldRow[]): boolean =>
+    rows.some(row => row.defaultValue !== "" || hasDefault(row.children ?? []));
+
 /** Table rows for the fields of a record. Does not modify the schema. */
 export function buildFieldRows(record: NamedDefinition, context: SchemaContext): FieldRow[] {
     // `ancestors` holds the records on the path to this one; they are not expanded again, which ends recursion.

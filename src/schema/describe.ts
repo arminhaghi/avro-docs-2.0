@@ -1,6 +1,6 @@
-import { StringExtentions } from "../utils/StringExtentions";
 import { toNamedDefinition } from "./collect";
 import { isPrimitiveName, resolveReference } from "./names";
+import { plainSummary } from "./summary";
 import { isObject, JsonObject, NamedDefinition, NamedKind, stringOrEmpty } from "./types";
 
 export type TypeKind = NamedKind | "null" | "primitive" | "logical" | "array" | "map" | "union" | "reference" | "unknown";
@@ -62,7 +62,7 @@ function describeDefinition(definition: NamedDefinition, context: SchemaContext)
         parts: [{ text: logical ?? name, link: linkTo(fullName, context) }],
         tooltip: logical
             ? `Logical type on FIXED ${name}`
-            : StringExtentions.truncateWithEllipsis(stringOrEmpty(schema.doc), 500),
+            : plainSummary(stringOrEmpty(schema.doc)),
     };
 }
 
