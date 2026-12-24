@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import path from "node:path";
 import { buildIndex, IndexEntry, SchemaFile } from "../src/schema/schemaIndex";
+import type { SiteInfo } from "../src/schema/siteInfo";
 import { CommandError } from "./command";
 
 export interface Schemas {
@@ -84,8 +85,9 @@ export function loadSchemas(folder: string, skip?: string): Schemas {
     return { files, entries, warnings };
 }
 
-export function indexJson(entries: IndexEntry[]): string {
-    return `${JSON.stringify({ schemas: entries }, null, 2)}\n`;
+export function indexJson(entries: IndexEntry[], { title, repoUrl, release }: SiteInfo = {}): string {
+    // A key without a value is not written, so the file only has what was set.
+    return `${JSON.stringify({ title, repoUrl, release, schemas: entries }, null, 2)}\n`;
 }
 
 /** Prints warnings, but not the same ones twice in a row: a server reads the schemas many times. */

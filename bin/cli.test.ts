@@ -3,9 +3,16 @@ import * as fs from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { main } from "./cli";
+import { withTitle } from "./page";
 import { Server, startServer } from "./serve";
+
+// The real server, watched: `serve` gives its caller no handle on it, and a test has to close it.
+vi.mock("./serve", async importOriginal => {
+    const serve = await importOriginal<typeof import("./serve")>();
+    return { ...serve, startServer: vi.fn(serve.startServer) };
+});
 
 let root: string;
 let appFolder: string;
@@ -33,6 +40,14 @@ const record = (name: string, fields: unknown[] = []) =>
 const entry = (name: string, file: string, type = "record") =>
     ({ fullName: `com.example.sky.${name}`, namespace: "com.example.sky", name, type, path: file });
 
+const appPage = "<!doctype html><head><title>Avro Docs</title></head><body><div id=\"root\"></div></body>";
+
+const siteArgs = ["--title", "Sky Survey", "--repo-url", "https://example.com/sky", "--release", "1.4.2"];
+const siteInfo = { title: "Sky Survey", repoUrl: "https://example.com/sky", release: "1.4.2" };
+
+const awkwardTitle = "</title><script>alert(\"$&\")</script> & co";
+const awkwardElement = "<title>&lt;/title&gt;&lt;script&gt;alert(\"$&amp;\")&lt;/script&gt; &amp; co</title>";
+
 const phase = JSON.stringify({ type: "enum", name: "Phase", namespace: "com.example.sky", symbols: ["NEW", "FULL"] });
 
 const addSchemas = () => {
@@ -59,7 +74,7 @@ beforeEach(() => {
     out = path.join(root, "site");
     stdout = [];
     stderr = [];
-    write(path.join(appFolder, "index.html"), "<!doctype html><body><div id=\"root\"></div></body>");
+    write(path.join(appFolder, "index.html"), appPage);
     write(path.join(appFolder, "assets", "app.js"), "console.log(1);");
     fs.mkdirSync(schemas);
 });
@@ -255,12 +270,139 @@ describe("build", () => {
     });
 });
 
+describe("site options", () => {
+    beforeEach(() => {
+        addSchemas();
+    });
+
+    afterEach(async () => {
+        for (const started of vi.mocked(startServer).mock.results) {
+            await (await started.value as Server).close();
+        }
+        vi.mocked(startServer).mockClear();
+    });
+
+    it("are written to the list, before the schemas, and into the title of the page", async () => {
+        expect(await build(...siteArgs)).toBe(0);
+
+        expect(Object.keys(index())).toEqual(["title", "repoUrl", "release", "schemas"]);
+        expect(index()).toMatchObject(siteInfo);
+        expect(read(path.join(out, "index.html"))).toBe(appPage.replace("Avro Docs", "Sky Survey"));
+    });
+
+    it("are each written only when given", async () => {
+        expect(await build("--release", "v2")).toBe(0);
+
+        expect(Object.keys(index())).toEqual(["release", "schemas"]);
+        expect(read(path.join(out, "index.html"))).toBe(appPage);
+    });
+
+    it("leave the output as it was when none is given, also over a build that had them", async () => {
+        expect(await build()).toBe(0);
+        const plain = read(path.join(out, "schema-index.json"));
+        expect(await build(...siteArgs)).toBe(0);
+
+        expect(await build("--title", "", "--repo-url", "  ", "--release=")).toBe(0);
+
+        expect(read(path.join(out, "schema-index.json"))).toBe(plain);
+        expect(plain).toBe(`${JSON.stringify({ schemas: index().schemas }, null, 2)}\n`);
+        expect(read(path.join(out, "index.html"))).toBe(appPage);
+        expect(stderr).toEqual([]);
+    });
+
+    it("are trimmed, and the address is written in its normal form", async () => {
+        expect(await build("--title", "  Sky Survey\n", "--release", " v2 ", "--repo-url", " HTTP://Example.COM ")).toBe(0);
+
+        expect(index()).toMatchObject({ title: "Sky Survey", release: "v2", repoUrl: "http://example.com/" });
+    });
+
+    it("may be as long as their limits", async () => {
+        expect(await build("--title", "a".repeat(80), "--release", "1".repeat(40))).toBe(0);
+    });
+
+    it("cannot put markup into the built page", async () => {
+        expect(await build("--title", awkwardTitle)).toBe(0);
+
+        expect(read(path.join(out, "index.html"))).toBe(appPage.replace("<title>Avro Docs</title>", () => awkwardElement));
+        expect(index().title).toBe(awkwardTitle);
+    });
+
+    const rejected: [string, string, string][] = [
+        ["--title", "a".repeat(81), "can be at most 80 characters"],
+        ["--release", "1".repeat(41), "can be at most 40 characters"],
+        ["--title", "Sky\nSurvey", "cannot contain control characters, such as line breaks"],
+        ["--release", "1\t2", "cannot contain control characters, such as line breaks"],
+        ["--repo-url", "javascript:alert(1)", "must be an absolute http: or https: URL"],
+        ["--repo-url", "data:text/html,sky", "must be an absolute http: or https: URL"],
+        ["--repo-url", "file:///schemas", "must be an absolute http: or https: URL"],
+        ["--repo-url", "ftp://example.com/sky", "must be an absolute http: or https: URL"],
+        ["--repo-url", "./schemas", "must be an absolute http: or https: URL"],
+        ["--repo-url", "example.com/sky/schemas", "must be an absolute http: or https: URL"],
+        [
+            "--repo-url", "https://ci:secret-token@example.com/sky.git",
+            "must not contain a user name or password, because it is shown on the site",
+        ],
+    ];
+
+    it.each(rejected)("reject %s %j for both commands", async (option, value, problem) => {
+        for (const command of [["build", "--out", out], ["serve"]]) {
+            stderr = [];
+
+            expect(await run(...command, "--schemas", schemas, option, value)).toBe(2);
+
+            expect(stderr).toEqual([`Error: Option '${option}' ${problem}.`, "Run \"avro-docs --help\" for usage."]);
+        }
+        expect(fs.existsSync(out)).toBe(false);
+        expect(startServer).not.toHaveBeenCalled();
+    });
+
+    it("are given to the server, which serves them in the list and the page", async () => {
+        expect(await run("serve", "-s", schemas, "-p", "0", "--host", "127.0.0.1", ...siteArgs)).toBe(0);
+
+        const url = stdout[0].split(" at ")[1];
+        const list = await (await fetch(new URL("schema-index.json", url))).json();
+        expect(Object.keys(list)).toEqual(["title", "repoUrl", "release", "schemas"]);
+        expect(list).toMatchObject(siteInfo);
+        expect(await (await fetch(url)).text()).toContain("<title>Sky Survey</title>");
+    });
+
+    it("cannot put markup into the served page", async () => {
+        expect(await run("serve", "-s", schemas, "-p", "0", "--host", "127.0.0.1", "--title", awkwardTitle)).toBe(0);
+
+        const html = await (await fetch(stdout[0].split(" at ")[1])).text();
+        expect(html).toContain(awkwardElement);
+        expect(html).not.toContain("<script>alert");
+    });
+
+    it("are left out of what is served when not given", async () => {
+        expect(await run("serve", "-s", schemas, "-p", "0", "--host", "127.0.0.1", "--release", "")).toBe(0);
+
+        const url = stdout[0].split(" at ")[1];
+        expect(Object.keys(await (await fetch(new URL("schema-index.json", url))).json())).toEqual(["schemas"]);
+        expect(await (await fetch(url)).text()).toContain("<title>Avro Docs</title>");
+    });
+});
+
+describe("withTitle", () => {
+    it("escapes what would be read as markup", () => {
+        expect(withTitle("<title>Avro Docs</title>", "a & <b> &amp;")).toBe("<title>a &amp; &lt;b&gt; &amp;amp;</title>");
+    });
+
+    it.each(["$&", "$1", "$$", "$'"])("takes %j as it is", title => {
+        expect(withTitle("<title>Avro Docs</title>", title)).toBe(`<title>${title.replace("&", "&amp;")}</title>`);
+    });
+
+    it("leaves a page without a title element alone", () => {
+        expect(withTitle("<head></head>", "Sky")).toBe("<head></head>");
+    });
+});
+
 describe("usage", () => {
     it.each([
         [["build", "--schemas", "a"], "Missing required option '--out <folder>'."],
         [["build", "--out", "b"], "Missing required option '--schemas <folder>'."],
         [["serve"], "Missing required option '--schemas <folder>'."],
-        [["build", "--schemas", "a", "--out", "b", "--title", "Sky"], "Unknown option '--title'."],
+        [["build", "--schemas", "a", "--out", "b", "--subtitle", "Sky"], "Unknown option '--subtitle'."],
         [["build", "--schemas"], "Option '-s, --schemas <value>' argument missing."],
         [["publish"], "Unknown command 'publish'."],
         [["--strict"], "Missing command."],

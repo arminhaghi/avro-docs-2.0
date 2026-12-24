@@ -2,6 +2,7 @@ import { Spin } from "antd";
 import { createContext, use, useEffect, useState, type JSX, type ReactNode } from "react";
 import ErrorMessage from "../components/ErrorMessage";
 import { createSchemaIndex, readSchemaIndex, SchemaIndex } from "../schema/schemaIndex";
+import { DEFAULT_TITLE, SiteInfo } from "../schema/siteInfo";
 
 /** Filled in by SchemaIndexProvider; tests provide their own index through it. */
 export const SchemaIndexContext = createContext<SchemaIndex>(createSchemaIndex([]));
@@ -10,11 +11,18 @@ export function useSchemaIndex(): SchemaIndex {
     return use(SchemaIndexContext);
 }
 
+/** Filled in by SchemaIndexProvider from the same file. */
+export const SiteInfoContext = createContext<SiteInfo>({});
+
+export function useSiteInfo(): SiteInfo {
+    return use(SiteInfoContext);
+}
+
 const INDEX_FILE = "schema-index.json";
 
 type LoadState =
     | { status: "loading" }
-    | { status: "loaded"; index: SchemaIndex }
+    | { status: "loaded"; index: SchemaIndex; site: SiteInfo }
     | { status: "failed"; detail: string };
 
 async function loadIndex(signal: AbortSignal): Promise<LoadState> {
@@ -29,9 +37,9 @@ async function loadIndex(signal: AbortSignal): Promise<LoadState> {
     } catch {
         return { status: "failed", detail: `${INDEX_FILE} is not valid JSON.` };
     }
-    const entries = readSchemaIndex(body);
-    return entries
-        ? { status: "loaded", index: createSchemaIndex(entries) }
+    const read = readSchemaIndex(body);
+    return read
+        ? { status: "loaded", index: createSchemaIndex(read.entries), site: read.site }
         : { status: "failed", detail: `${INDEX_FILE} is not a schema index.` };
 }
 
@@ -58,6 +66,12 @@ export function SchemaIndexProvider({ children }: { children: ReactNode }): JSX.
         return () => controller.abort();
     }, []);
 
+    useEffect(() => {
+        if (state.status === "loaded") {
+            document.title = state.site.title ?? DEFAULT_TITLE;
+        }
+    }, [state]);
+
     if (state.status === "loading") {
         return (
             <div className="schema-loading" role="status" aria-label="Loading schema list">
@@ -72,5 +86,9 @@ export function SchemaIndexProvider({ children }: { children: ReactNode }): JSX.
             </div>
         );
     }
-    return <SchemaIndexContext value={state.index}>{children}</SchemaIndexContext>;
+    return (
+        <SiteInfoContext value={state.site}>
+            <SchemaIndexContext value={state.index}>{children}</SchemaIndexContext>
+        </SiteInfoContext>
+    );
 }

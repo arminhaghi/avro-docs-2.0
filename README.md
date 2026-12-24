@@ -22,7 +22,7 @@ You need [Node.js](https://nodejs.org/) 24 (22.18 or newer also works). Nothing 
 Build a site from a folder of `.avsc` files:
 
 ```bash
-npx @armin/avro-docs build --schemas ./schemas --out ./site
+npx avro-docs build --schemas ./schemas --out ./site
 ```
 
 `./site` now holds the complete website. Copy it to any static host (see [Deploying](#deploying)).
@@ -30,15 +30,21 @@ npx @armin/avro-docs build --schemas ./schemas --out ./site
 Preview while you edit your schemas:
 
 ```bash
-npx @armin/avro-docs serve --schemas ./schemas
+npx avro-docs serve --schemas ./schemas
 ```
 
 This serves the site at http://localhost:4173 and reloads the page when a schema file is added, changed or removed. Nothing is written to disk. It is a preview for your own machine, not a production server.
 
+Give the site its own name, a link back to the repository the schemas come from, and a label for the version being documented:
+
+```bash
+npx avro-docs build --schemas ./schemas --out ./site --title "Observatory Schemas" --repo-url https://example.com/observatory/schemas --release 1.4.2
+```
+
 ### As a dev dependency
 
 ```bash
-npm install --save-dev @armin/avro-docs
+npm install --save-dev avro-docs
 ```
 
 ```json
@@ -63,9 +69,14 @@ npm install --save-dev @armin/avro-docs
 | --- | --- | --- | --- |
 | `--schemas <folder>` | `-s` | `build`, `serve` | The folder that holds your `.avsc` files. Required. |
 | `--out <folder>` | `-o` | `build` | Where the site is written. Required. |
+| `--title <text>` | | `build`, `serve` | The site's name, shown in the header, on the home page and in the browser tab. Default `Avro Docs`. At most 80 characters. |
+| `--repo-url <url>` | | `build`, `serve` | Adds a "Schema repository" link to the footer. Must be an `http` or `https` URL with no user name or password in it. |
+| `--release <text>` | | `build`, `serve` | A label for the version of the schemas, such as `1.4.2` or a git tag, shown in the footer as "Release 1.4.2". Any text of at most 40 characters; it is not read from git or anywhere else. |
 | `--strict` | | `build` | Exit with code 1 if there are warnings. The site is still written. |
 | `--port <number>` | `-p` | `serve` | Port to listen on. Default 4173. |
 | `--host <name>` | | `serve` | Host name or address to listen on. Default `localhost`, which answers only requests made to this machine by a localhost name; another value, such as `0.0.0.0`, opens the preview to other machines. |
+
+`--title`, `--repo-url` and `--release` are optional, and an empty value counts as not given. A site with its own title keeps a small "Built with Avro Docs" credit in the footer. `--version` is the version of Avro Docs itself, not of your schemas.
 
 The output folder is created if it does not exist. To protect against a mistyped path, `build` refuses to write into a folder that already has files in it, unless that folder is the output of an earlier build. On a rebuild the previous schemas and app files are replaced, and other files you added to the folder, such as `CNAME`, are kept.
 
@@ -75,7 +86,7 @@ Exit codes:
 | --- | --- |
 | 0 | The site was built. Warnings about individual schema files do not change this. |
 | 1 | The build failed, for example because the schema folder does not exist, or `--strict` was given and there were warnings. |
-| 2 | The command line was wrong: an unknown command or option, or a required option is missing. |
+| 2 | The command line was wrong: an unknown command or option, a required option is missing, or a value is not accepted, such as a `--repo-url` that is not an `http` or `https` URL. |
 
 ## Your schemas
 
@@ -99,7 +110,7 @@ A schema folder with no `.avsc` files in it also gives a warning, and a site wit
 
 - The site uses relative URLs and hash-based routing (`/#/com.example.movies.titles.Title`), so it works at the root of a domain or under any sub-path, with no rewrite rules.
 - It must be served over HTTP. Opening `index.html` straight from disk does not work, because browsers block the requests that load the schema files.
-- The output holds the app, a copy of your schema files under `avro/`, and `schema-index.json`, the list of schemas that the app loads when it starts.
+- The output holds the app, a copy of your schema files under `avro/`, and `schema-index.json`, which the app loads when it starts: the list of schemas, with the title, repository link and release label if you set them.
 
 ### GitHub Pages
 
@@ -127,7 +138,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npx --yes @armin/avro-docs build --schemas ./schemas --out ./site
+      - run: >
+          npx --yes avro-docs build --schemas ./schemas --out ./site
+          --title "Observatory Schemas"
+          --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
@@ -150,6 +164,8 @@ Change two repository settings once:
 
 1. Under **Settings > Pages**, set **Source** to **GitHub Actions**.
 2. Under **Settings > Environments > github-pages**, make sure `main` is allowed as a deployment branch.
+
+To show which version of the schemas the site documents, publish from version tags instead: change the trigger to `tags: ["v*"]`, add `--release "$GITHUB_REF_NAME"` to the build step, and allow that tag pattern under **Settings > Environments > github-pages**.
 
 If Avro Docs is a dev dependency of the repository, replace the `npx` step with `npm ci` and `npm run docs:build`, so the workflow uses the version in your lockfile.
 
@@ -186,7 +202,7 @@ npm start
 | Command | What it does |
 | --- | --- |
 | `npm start` | Starts the development server with the sample schemas |
-| `npm run build` | Builds the package into `dist/` (the prebuilt app and the command), then uses the command to build the demo site from `samples/` into `build/` |
+| `npm run build` | Builds the package into `dist/` (the prebuilt app and the command), then uses the command to build the demo site from `samples/` into `build/`, with a title and a repository link |
 | `npm run preview` | Serves the demo with the built command, at http://localhost:4173. Run `npm run build` first. |
 | `npm test` | Runs the unit tests, and checks the sample schemas with a real Avro parser |
 | `npm run lint` | Checks the source with ESLint |

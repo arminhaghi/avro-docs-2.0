@@ -2,7 +2,9 @@ import * as fs from "node:fs";
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
+import type { SiteInfo } from "../src/schema/siteInfo";
 import { CommandError, COMMAND } from "./command";
+import { withTitle } from "./page";
 import { assertSchemaFolder, isSkippedFolder, loadSchemas, statIfPresent, warningReporter } from "./schemaFiles";
 import { answerSchemaRequest, contentType, requestSegments, send, sendNotFound } from "./schemaRequests";
 
@@ -12,6 +14,7 @@ export interface ServeOptions {
     /** 0 picks a free port. */
     port: number;
     host: string;
+    site?: SiteInfo;
     warn: (line: string) => void;
 }
 
@@ -72,7 +75,7 @@ function watchFolder(folder: string, onChange: () => void, warn: (line: string) 
 }
 
 /** Serves the app and the schemas of a folder, and reloads open pages when a schema changes. */
-export async function startServer({ schemaFolder, appFolder, port, host, warn }: ServeOptions): Promise<Server> {
+export async function startServer({ schemaFolder, appFolder, port, host, site = {}, warn }: ServeOptions): Promise<Server> {
     assertSchemaFolder(schemaFolder);
     const appPage = path.join(appFolder, "index.html");
     if (!statIfPresent(appPage)) {
@@ -111,11 +114,12 @@ export async function startServer({ schemaFolder, appFolder, port, host, warn }:
             response.on("close", () => pages.delete(response));
             return;
         }
-        if (answerSchemaRequest(request, response, schemaFolder)) {
+        if (answerSchemaRequest(request, response, schemaFolder, site)) {
             return;
         }
         if (name === "" || name === "index.html") {
-            send(request, response, 200, contentType(appPage), withReload(fs.readFileSync(appPage, "utf8")));
+            const page = withTitle(fs.readFileSync(appPage, "utf8"), site.title);
+            send(request, response, 200, contentType(appPage), withReload(page));
             return;
         }
         const file = path.resolve(appFolder, name);

@@ -2,6 +2,7 @@
 import * as fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
+import type { SiteInfo } from "../src/schema/siteInfo";
 import { INDEX_FILE } from "./command";
 import { findSchemaFiles, indexJson, loadSchemas } from "./schemaFiles";
 
@@ -49,14 +50,16 @@ export function sendNotFound(request: IncomingMessage, response: ServerResponse)
 }
 
 /** Answers if the request is for the schema list or a schema file, and says whether it did. */
-export function answerSchemaRequest(request: IncomingMessage, response: ServerResponse, schemaFolder: string): boolean {
+export function answerSchemaRequest(
+    request: IncomingMessage, response: ServerResponse, schemaFolder: string, site?: SiteInfo,
+): boolean {
     if (request.method !== "GET" && request.method !== "HEAD") {
         return false;
     }
     const [first, ...rest] = requestSegments(request.url ?? "") ?? [];
 
     if (first === INDEX_FILE && rest.length === 0) {
-        send(request, response, 200, contentType(INDEX_FILE), indexJson(loadSchemas(schemaFolder).entries));
+        send(request, response, 200, contentType(INDEX_FILE), indexJson(loadSchemas(schemaFolder).entries, site));
     } else if (first === "avro") {
         const file = rest.join("/");
         // Only a file that a build would copy is served, which also keeps every path inside the folder.

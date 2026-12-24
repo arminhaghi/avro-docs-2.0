@@ -1,5 +1,5 @@
 {
-  "name": "@armin/avro-docs",
+  "name": "avro-docs",
   "version": "3.0.0",
   "description": "Turns a folder of Apache Avro schemas (.avsc) into a static documentation website.",
   "keywords": [
@@ -31,11 +31,11 @@
   "scripts": {
     "start": "vite",
     "dev": "vite",
-    "build": "npm run build:package && node dist/cli.js build --schemas samples --out build",
+    "build": "npm run build:package && node dist/cli.js build --schemas samples --out build --title \"Film Database Schemas\" --repo-url https://github.com/arminhaghi/avro-docs",
     "build:app": "vite build",
     "build:cli": "vite build --config vite.cli.config.ts",
     "build:package": "npm run build:app && npm run build:cli",
-    "preview": "node dist/cli.js serve --schemas samples",
+    "preview": "node dist/cli.js serve --schemas samples --title \"Film Database Schemas\" --repo-url https://github.com/arminhaghi/avro-docs",
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p bin/tsconfig.json",

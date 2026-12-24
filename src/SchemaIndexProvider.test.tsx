@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Home from "./Home";
+import AppLayout from "./components/AppLayout";
 import { SchemaIndexProvider, useSchemaIndex } from "./context/data";
 
 interface Reply {
@@ -26,6 +27,7 @@ const realConsoleError = console.error;
 let errors: unknown[] = [];
 
 beforeEach(() => {
+    document.title = "Avro Docs";
     requests = [];
     errors = [];
     console.error = (...args: unknown[]) => errors.push(args);
@@ -127,5 +129,100 @@ describe("Home", () => {
         expect(screen.getByText("Start by selecting or searching for a type")).toBeInTheDocument();
         expect(screen.getByRole("combobox")).toBeInTheDocument();
         expect(screen.queryByText("No schemas were found")).not.toBeInTheDocument();
+    });
+});
+
+describe("site details", () => {
+    const openHome = () => open(<MemoryRouter><Home /></MemoryRouter>);
+    const openPage = () => open(<MemoryRouter><AppLayout><p>A schema page</p></AppLayout></MemoryRouter>);
+    const reply = (site: object) => requests[0].reply(found({ ...site, schemas: [planet] }));
+    const footer = () => document.querySelector(".site-details")!;
+    const items = () => Array.from(footer().children, item => item.textContent);
+
+    const site = { title: "Sky Survey", repoUrl: "https://example.com/sky", release: "1.4.2" };
+
+    const expectNewTab = (link: HTMLElement, href: string) => {
+        expect(link).toHaveAttribute("href", href);
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    };
+
+    const expectCustomFooter = () => {
+        expect(items()).toEqual(["Release 1.4.2", "Schema repository", "Built with Avro Docs"]);
+        expectNewTab(screen.getByRole("link", { name: "Schema repository" }), "https://example.com/sky");
+        expectNewTab(screen.getByRole("link", { name: "Avro Docs" }), "https://github.com/arminhaghi/avro-docs");
+    };
+
+    it("shows the title, release and repository on a schema page", async () => {
+        openPage();
+
+        await reply(site);
+
+        const heading = screen.getByRole("heading", { level: 1 });
+        expect(heading).toHaveTextContent("Sky Survey");
+        expect(heading).toHaveAttribute("title", "Sky Survey");
+        expect(document.title).toBe("Sky Survey");
+        expectCustomFooter();
+    });
+
+    it("shows them on the home page", async () => {
+        openHome();
+
+        await reply(site);
+
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sky Survey");
+        expect(document.title).toBe("Sky Survey");
+        expectCustomFooter();
+    });
+
+    it("leaves a default home page as it was", async () => {
+        openHome();
+
+        await reply({});
+
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Avro Docs");
+        expect(document.title).toBe("Avro Docs");
+        expect(footer()).toBeNull();
+        expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("has only the plain credit in the footer of a default schema page", async () => {
+        openPage();
+
+        await reply({});
+
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Avro Docs");
+        expect(items()).toEqual(["Avro Docs"]);
+        expect(footer().querySelector("a")).toBeNull();
+    });
+
+    it("keeps the plain credit under the default title, whatever else is set", async () => {
+        openHome();
+
+        await reply({ release: "v2", title: "Avro Docs" });
+
+        expect(items()).toEqual(["Release v2", "Avro Docs"]);
+        expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("ignores values it cannot use", async () => {
+        openPage();
+
+        await reply({ title: "a".repeat(81), repoUrl: "javascript:alert(1)", release: 7 });
+
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Avro Docs");
+        expect(items()).toEqual(["Avro Docs"]);
+        expect(document.querySelector("a[href^='javascript']")).toBeNull();
+    });
+
+    it("shows markup in a title or release as the text it is", async () => {
+        openHome();
+
+        await reply({ title: "<img src=x onerror=alert(1)>", release: "<b>2</b>" });
+
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("<img src=x onerror=alert(1)>");
+        expect(document.title).toBe("<img src=x onerror=alert(1)>");
+        expect(screen.getByText("Release <b>2</b>")).toBeInTheDocument();
+        expect(document.querySelector("img[src='x'], .site-details b")).toBeNull();
     });
 });

@@ -19,6 +19,12 @@
   margin-left: auto;
 }
 
+/* A long title gives way to the search box: it is cut off rather than pushing the box to a new row. */
+.app-home-link {
+  min-width: 0;
+  max-width: 60%;
+}
+
 /* The mark has transparent padding, which the negative margins take back. */
 .app-header h1.app-title {
   display: flex;
@@ -27,7 +33,15 @@
   color: #ffffff;
 }
 
+.app-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .app-title-mark {
+  flex: none;
   width: 58px;
   height: 58px;
   margin: 0 7px 0 -8px;
@@ -68,9 +82,11 @@
   font-weight: 500;
   line-height: var(--wordmark-height);
   letter-spacing: 0.22em;
-  /* Letter spacing also trails the last letter; this keeps the text centred. */
-  text-indent: 0.22em;
+  /* Letter spacing also trails the last letter of a line; this keeps the text centred. */
+  padding-left: 0.22em;
   text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .home-content h2.home-prompt {
@@ -96,6 +112,33 @@
 .home-search .ant-select-placeholder {
   flex: 1;
   text-align: center;
+}
+
+/* The items of the footer line; each dot stays with the item before it when the line wraps. */
+.site-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 8px;
+  padding: 0 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.site-details > span:not(:last-child)::after {
+  content: "\00b7";
+  margin-left: 8px;
+}
+
+/* On the dark background of the home page. */
+.home-footer {
+  padding: 0 0 12px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.home-footer a {
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: underline;
 }
 
 .page-title {
@@ -146,5 +189,10 @@
 @media (max-width: 575px) {
   .ant-layout-header.app-header {
     padding: 0 16px 12px;
+  }
+
+  /* The title has a row to itself here. */
+  .app-home-link {
+    max-width: 100%;
   }
 }

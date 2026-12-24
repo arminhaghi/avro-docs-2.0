@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { checkLabel, checkRepoUrl, DEFAULT_TITLE, MAX_RELEASE_LENGTH, MAX_TITLE_LENGTH, SiteInfo } from "../src/schema/siteInfo";
 import { buildSite } from "./build";
 import { COMMAND, Io } from "./command";
 import { startServer } from "./serve";
@@ -9,11 +10,14 @@ import { startServer } from "./serve";
 const DEFAULT_PORT = 4173;
 const DEFAULT_HOST = "localhost";
 
+// The second line of a usage line, under the first option.
+const siteUsage = `\n${" ".repeat(COMMAND.length + 9)}[--title <text>] [--repo-url <url>] [--release <text>]`;
+
 const help = `Turns a folder of Apache Avro schemas (.avsc) into a static documentation site.
 
 Usage:
-  ${COMMAND} build --schemas <folder> --out <folder> [--strict]
-  ${COMMAND} serve --schemas <folder> [--port <number>] [--host <name>]
+  ${COMMAND} build --schemas <folder> --out <folder> [--strict]${siteUsage}
+  ${COMMAND} serve --schemas <folder> [--port <number>] [--host <name>]${siteUsage}
   ${COMMAND} --help | --version
 
 Commands:
@@ -26,11 +30,14 @@ Options:
       --strict            build: exit with code 1 if there are warnings
   -p, --port <number>     serve: port to listen on (default ${DEFAULT_PORT})
       --host <name>       serve: host name or address to listen on (default ${DEFAULT_HOST})
+      --title <text>      Name of the site, up to ${MAX_TITLE_LENGTH} characters (default ${DEFAULT_TITLE})
+      --repo-url <url>    Link to the repository of the schemas, http or https
+      --release <text>    Version of the schemas to show, up to ${MAX_RELEASE_LENGTH} characters
   -h, --help              Show this help
   -v, --version           Show the version
 
 Example:
-  ${COMMAND} build --schemas ./schemas --out ./site`;
+  ${COMMAND} build --schemas ./schemas --out ./site --title "Sky Survey Schemas"`;
 
 const options = {
     schemas: { type: "string", short: "s" },
@@ -38,13 +45,17 @@ const options = {
     strict: { type: "boolean" },
     port: { type: "string", short: "p" },
     host: { type: "string" },
+    title: { type: "string" },
+    "repo-url": { type: "string" },
+    release: { type: "string" },
     help: { type: "boolean", short: "h" },
     version: { type: "boolean", short: "v" },
 } as const;
 
+const siteOptions = ["title", "repo-url", "release"];
 const commandOptions: Record<string, string[] | undefined> = {
-    build: ["schemas", "out", "strict"],
-    serve: ["schemas", "port", "host"],
+    build: ["schemas", "out", "strict", ...siteOptions],
+    serve: ["schemas", "port", "host", ...siteOptions],
 };
 
 // The package.json that ships with the command, one folder above it both built and not.
@@ -109,6 +120,22 @@ export async function main(argv: string[], io: Io): Promise<number> {
     if (!/^\d+$/.test(port) || Number(port) > 65535) {
         return usageError(`Invalid port '${port}'.`);
     }
+    // An empty value counts as not given, so that `--release "$TAG"` works when the variable is not set.
+    const checked = {
+        title: checkLabel(values.title ?? "", MAX_TITLE_LENGTH),
+        "repo-url": checkRepoUrl(values["repo-url"] ?? ""),
+        release: checkLabel(values.release ?? "", MAX_RELEASE_LENGTH),
+    };
+    for (const [name, { problem }] of Object.entries(checked)) {
+        if (problem) {
+            return usageError(`Option '--${name}' ${problem}.`);
+        }
+    }
+    const site: SiteInfo = {
+        title: checked.title.value,
+        repoUrl: checked["repo-url"].value,
+        release: checked.release.value,
+    };
     const schemaFolder = path.resolve(schemas);
 
     try {
@@ -118,6 +145,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
                 appFolder: io.appFolder,
                 port: Number(port),
                 host: host || DEFAULT_HOST,
+                site,
                 warn: io.err,
             });
             io.out(`Serving the schemas in ${schemaFolder} at ${url}`);
@@ -126,7 +154,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
         }
 
         const outFolder = path.resolve(out!);
-        const { total, indexed, warnings } = buildSite({ schemaFolder, outFolder, appFolder: io.appFolder });
+        const { total, indexed, warnings } = buildSite({ schemaFolder, outFolder, appFolder: io.appFolder, site });
         warnings.forEach(warning => io.err(`Warning: ${warning}`));
         io.out(`Indexed ${indexed} of ${total} schema files. The site was written to ${outFolder}`);
         if (strict && warnings.length > 0) {

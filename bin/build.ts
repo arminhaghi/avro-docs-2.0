@@ -1,12 +1,15 @@
 import * as fs from "node:fs";
 import path from "node:path";
+import type { SiteInfo } from "../src/schema/siteInfo";
 import { CommandError, COMMAND, INDEX_FILE } from "./command";
+import { withTitle } from "./page";
 import { assertSchemaFolder, indexJson, isSameFile, loadSchemas, statIfPresent } from "./schemaFiles";
 
 export interface BuildOptions {
     schemaFolder: string;
     outFolder: string;
     appFolder: string;
+    site?: SiteInfo;
 }
 
 export interface BuildResult {
@@ -50,7 +53,7 @@ function checkOutputFolder(outFolder: string, schemaFolder: string): void {
 }
 
 /** Writes the site: the prebuilt app, the schema files and their list. */
-export function buildSite({ schemaFolder, outFolder, appFolder }: BuildOptions): BuildResult {
+export function buildSite({ schemaFolder, outFolder, appFolder, site = {} }: BuildOptions): BuildResult {
     assertSchemaFolder(schemaFolder);
     const appPage = path.join(appFolder, "index.html");
     if (!statIfPresent(appPage)) {
@@ -66,9 +69,10 @@ export function buildSite({ schemaFolder, outFolder, appFolder }: BuildOptions):
         fs.rmSync(path.join(outFolder, name), { recursive: true, force: true });
     }
     // These two mark the folder as an output, so they go first: a build that stops part way can be run again.
-    fs.copyFileSync(appPage, path.join(outFolder, "index.html"));
-    fs.writeFileSync(path.join(outFolder, INDEX_FILE), indexJson(entries));
-    fs.cpSync(appFolder, outFolder, { recursive: true });
+    fs.writeFileSync(path.join(outFolder, "index.html"), withTitle(fs.readFileSync(appPage, "utf8"), site.title));
+    fs.writeFileSync(path.join(outFolder, INDEX_FILE), indexJson(entries, site));
+    // The page is written above, with its title.
+    fs.cpSync(appFolder, outFolder, { recursive: true, filter: source => path.resolve(source) !== path.resolve(appPage) });
     for (const file of files) {
         const target = path.join(outFolder, "avro", file.path);
         fs.mkdirSync(path.dirname(target), { recursive: true });

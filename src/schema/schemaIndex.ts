@@ -1,5 +1,6 @@
 /** The list of top-level types: built from the schema files, and read by the app as schema-index.json. */
 import { findUndefinedNames, toNamedDefinition } from "./collect";
+import { readSiteInfo, SiteInfo } from "./siteInfo";
 import { isObject, NamedKind } from "./types";
 
 export interface IndexEntry {
@@ -71,12 +72,12 @@ function isIndexEntry(value: unknown): value is IndexEntry {
         && namedKinds.includes(value.type);
 }
 
-/** The entries of a parsed schema-index.json, or undefined if the value is not a schema index. */
-export function readSchemaIndex(value: unknown): IndexEntry[] | undefined {
+/** What a parsed schema-index.json holds, or undefined if the value is not a schema index. */
+export function readSchemaIndex(value: unknown): { entries: IndexEntry[]; site: SiteInfo } | undefined {
     if (!isObject(value) || !Array.isArray(value.schemas) || !value.schemas.every(isIndexEntry)) {
         return undefined;
     }
-    return value.schemas;
+    return { entries: value.schemas, site: readSiteInfo(value) };
 }
 
 export function createSchemaIndex(entries: IndexEntry[]): SchemaIndex {
