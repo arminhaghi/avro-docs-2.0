@@ -2,7 +2,7 @@
   "name": "@armin/avro-docs",
   "version": "2.0.0",
   "license": "MIT",
-  "homepage": "https://arminhaghi.github.io/avro-docs-2.0",
+  "homepage": ".",
   "dependencies": {
     "@testing-library/jest-dom": "5.17.0",
     "@testing-library/react": "13.4.0",
