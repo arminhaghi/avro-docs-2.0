@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState, type JSX } from "react";
 import { useParams, useLocation } from "react-router";
 import Enum from "./components/Enum";
 import ErrorBoundary from "./components/ErrorBoundary";
-import ErrorMessage from "./components/ErrorMessage";
 import Fixed from "./components/Fixed";
 import Record from "./components/Record";
+import SchemaError from "./components/SchemaError";
 import TypePage from "./components/TypePage";
 import { useSchemaIndex } from "./context/data";
 import { collectNamedTypes, toNamedDefinition } from "./schema/collect";
@@ -22,8 +22,8 @@ type LoadState =
     | { status: "loaded"; schema: unknown }
     | { status: "failed"; message: string };
 
-const NOT_FOUND = "Schema not found!";
-const UNREADABLE = "Schema could not be loaded!";
+const NOT_FOUND = "Schema not found";
+const UNREADABLE = "Schema could not be loaded";
 
 /** Turns a loaded file into what the page shows, or undefined if the file is not a schema. */
 function readSchema(schema: unknown, { item, source }: PageProps) {
@@ -83,7 +83,7 @@ const SchemaPage = ({ item, source }: PageProps): JSX.Element => {
     );
 
     if (path === undefined) {
-        return <ErrorMessage message={NOT_FOUND} detail={`There is no schema file for ${source ?? item}.`} />;
+        return <SchemaError message={NOT_FOUND} detail={`There is no schema file for ${source ?? item}.`} />;
     }
     if (state.status === "loading") {
         return (
@@ -93,15 +93,15 @@ const SchemaPage = ({ item, source }: PageProps): JSX.Element => {
         );
     }
     if (state.status === "failed") {
-        return <ErrorMessage message={state.message} detail={path} />;
+        return <SchemaError message={state.message} detail={path} />;
     }
     if (!page) {
-        return <ErrorMessage message={UNREADABLE} detail={`${path} does not define a named type.`} />;
+        return <SchemaError message={UNREADABLE} detail={`${path} does not define a named type.`} />;
     }
 
     const { definition, context, json } = page;
     if (!definition) {
-        return <ErrorMessage message={NOT_FOUND} detail={`${item} is not defined in ${path}.`} />;
+        return <SchemaError message={NOT_FOUND} detail={`${item} is not defined in ${path}.`} />;
     }
     const body = () => {
         switch (definition.kind) {

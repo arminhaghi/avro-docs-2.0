@@ -1,5 +1,5 @@
 import { Spin } from "antd";
-import { createContext, use, useEffect, useState, type JSX, type ReactNode } from "react";
+import { createContext, use, useEffect, useLayoutEffect, useState, type JSX, type ReactNode } from "react";
 import ErrorMessage from "../components/ErrorMessage";
 import { createSchemaIndex, readSchemaIndex, SchemaIndex } from "../schema/schemaIndex";
 import { DEFAULT_TITLE, SiteInfo } from "../schema/siteInfo";
@@ -16,6 +16,20 @@ export const SiteInfoContext = createContext<SiteInfo>({});
 
 export function useSiteInfo(): SiteInfo {
     return use(SiteInfoContext);
+}
+
+const tabTitle = ({ title = DEFAULT_TITLE }: SiteInfo, page?: string): string => page ? `${page} \u00b7 ${title}` : title;
+
+/** Names the browser tab after a page, so that history and bookmarks can be told apart, until the page goes. */
+export function useTabTitle(page: string): void {
+    const site = useSiteInfo();
+
+    useEffect(() => {
+        document.title = tabTitle(site, page);
+        return () => {
+            document.title = tabTitle(site);
+        };
+    }, [site, page]);
 }
 
 const INDEX_FILE = "schema-index.json";
@@ -66,9 +80,10 @@ export function SchemaIndexProvider({ children }: { children: ReactNode }): JSX.
         return () => controller.abort();
     }, []);
 
-    useEffect(() => {
+    // A layout effect runs before the effects of the pages below, so a title that one of them sets is kept.
+    useLayoutEffect(() => {
         if (state.status === "loaded") {
-            document.title = state.site.title ?? DEFAULT_TITLE;
+            document.title = tabTitle(state.site);
         }
     }, [state]);
 
@@ -82,7 +97,7 @@ export function SchemaIndexProvider({ children }: { children: ReactNode }): JSX.
     if (state.status === "failed") {
         return (
             <div className="page-error">
-                <ErrorMessage message="Documentation could not be loaded!" detail={state.detail} />
+                <ErrorMessage message="Documentation could not be loaded" detail={state.detail} />
             </div>
         );
     }

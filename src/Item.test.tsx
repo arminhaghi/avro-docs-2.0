@@ -102,7 +102,7 @@ describe("Item", () => {
         await go("/com.example.Nope");
 
         expect(screen.queryByText("fieldOfA")).not.toBeInTheDocument();
-        expect(screen.getByText("Schema not found!")).toBeInTheDocument();
+        expect(screen.getByText("Schema not found")).toBeInTheDocument();
     });
 
     it("does not link a name the file does not define, even if another file has that type", async () => {
@@ -121,7 +121,7 @@ describe("Item", () => {
         expect(screen.queryByText("fieldOfA")).not.toBeInTheDocument();
         await requests[1].reply(missing);
 
-        expect(screen.getByText("Schema not found!")).toBeInTheDocument();
+        expect(screen.getByText("Schema not found")).toBeInTheDocument();
     });
 
     it("reports content that cannot be parsed", async () => {
@@ -130,7 +130,7 @@ describe("Item", () => {
 
         await requests[0].reply({ ok: true, json: () => Promise.reject(new SyntaxError("bad")) });
 
-        expect(screen.getByText("Schema could not be loaded!")).toBeInTheDocument();
+        expect(screen.getByText("Schema could not be loaded")).toBeInTheDocument();
     });
 
     it("ignores a response that arrives after a newer one", async () => {
@@ -159,7 +159,7 @@ describe("Item", () => {
     it("says when the source file is not in the index", () => {
         open("/com.example.AHash?source=com.example.Nope");
 
-        expect(screen.getByText("Schema not found!")).toBeInTheDocument();
+        expect(screen.getByText("Schema not found")).toBeInTheDocument();
         expect(requests).toEqual([]);
     });
 });
@@ -195,6 +195,34 @@ describe("Record table", () => {
         expect(warnings).toEqual([]);
     });
 
+    it("heads the symbols of an expanded enum and marks the default one", async () => {
+        open("/com.example.A");
+        const colour = { type: "enum", name: "Colour", symbols: ["RED", "GREEN"], default: "GREEN" };
+        await requests[0].reply(found({ ...record, fields: [{ name: "colour", type: colour }] }));
+        expect(screen.getByRole("columnheader", { name: "Data type" })).toBeInTheDocument();
+
+        expand("colour");
+
+        expect(screen.getByRole("columnheader", { name: "Symbols" })).toBeInTheDocument();
+        expect(screen.getByText("default").closest("td")).toHaveTextContent("GREEN");
+    });
+
+    it("heads the symbols of an enum's own page and marks the default one", async () => {
+        open("/com.example.A");
+        await requests[0].reply(found({ type: "enum", name: "A", symbols: ["RED", "GREEN"], default: "RED" }));
+
+        expect(screen.getByRole("columnheader", { name: "Symbols" })).toBeInTheDocument();
+        expect(screen.getByText("default").closest("td")).toHaveTextContent("RED");
+    });
+
+    // White text on a lighter grey than this falls short of 4.5:1.
+    it("shows a logical type as a tag in a grey dark enough to read", async () => {
+        open("/com.example.A");
+        await requests[0].reply(found({ ...record, fields: [{ name: "id", type: { type: "string", logicalType: "uuid" } }] }));
+
+        expect(screen.getByText("uuid")).toHaveStyle({ backgroundColor: "#767676" });
+    });
+
     it("opens links in documentation in a new tab", async () => {
         open("/com.example.A");
         await requests[0].reply(found(record));
@@ -203,6 +231,8 @@ describe("Record table", () => {
         expect(link).toHaveAttribute("href", "https://example.com/guide");
         expect(link).toHaveAttribute("target", "_blank");
         expect(link).toHaveAttribute("rel", "noopener noreferrer");
+        // What the stylesheet colours and underlines.
+        expect(link).toHaveClass("doc-link");
     });
 
     // A code element may only hold inline content, and code written in the text has to stand out.
@@ -467,8 +497,9 @@ describe("ErrorBoundary", () => {
             throw new Error("boom");
         };
 
-        render(<ErrorBoundary><Broken /></ErrorBoundary>);
+        render(<MemoryRouter><ErrorBoundary><Broken /></ErrorBoundary></MemoryRouter>);
 
         expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
+        expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
     });
 });

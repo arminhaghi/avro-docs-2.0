@@ -12,7 +12,7 @@ export const RecordColumns: TableColumnsType<Omit<FieldRow, "children" | "enumRo
         key: "name",
     },
     {
-        title: "Data Type",
+        title: "Data type",
         dataIndex: "type",
         key: "type",
         width: 250,
@@ -33,13 +33,13 @@ export const RecordColumns: TableColumnsType<Omit<FieldRow, "children" | "enumRo
 
 export const EnumColumns: TableColumnsType<EnumRow> = [
     {
-        title: "Options",
+        title: "Symbols",
         dataIndex: "option",
         key: "option",
         render: (option: EnumRow["option"]): JSX.Element => (
             <>
                 <span>{option.title}</span>
-                {option.default ? <Badge offset={[40, 0]} count="deserialization default value" style={{ backgroundColor: "#108ee9" }} /> : null}
+                {option.default ? <Badge offset={[40, 0]} count="default" style={{ backgroundColor: "var(--readable-blue)" }} /> : null}
             </>
         ),
     },

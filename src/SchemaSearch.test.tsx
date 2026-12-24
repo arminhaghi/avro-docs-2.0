@@ -102,6 +102,8 @@ describe.each([
         await search.type("people");
 
         expect(listed()).toEqual(["com.example.people", "Actor", "Producer"]);
+        // What the stylesheet darkens the headings by.
+        expect(document.querySelector(".schema-search-popup .ant-select-item-group")).toHaveTextContent("com.example.people");
         expect(errors).not.toHaveBeenCalled();
         errors.mockRestore();
     });
@@ -130,7 +132,7 @@ describe.each([
         const search = open(box, start);
 
         await search.type("Planetarium");
-        expect(screen.getByText("No Match Found!")).toBeInTheDocument();
+        expect(screen.getByText("No matching schemas")).toBeInTheDocument();
         await search.press("Enter");
 
         expect(search.path()).toBe(start);

@@ -1,3 +1,8 @@
+:root {
+  /* Passes 4.5:1 on white and on the page's grey, and under white text, which antd's blues do not. */
+  --readable-blue: #0958d9;
+}
+
 .App {
   text-align: center;
 }
@@ -139,6 +144,54 @@
 .home-footer a {
   color: rgba(255, 255, 255, 0.9);
   text-decoration: underline;
+}
+
+/*
+ * antd's own placeholder grey is too faint to read on white. While the list is open, the current name
+ * stands in for the placeholder, and antd fades it to a quarter, so it gets the same grey.
+ */
+.ant-select.schema-search .ant-select-placeholder,
+.ant-select.schema-search.ant-select-open .ant-select-content-has-value:not(.ant-select-content-has-search-value) {
+  color: rgba(0, 0, 0, 0.55);
+  opacity: 1;
+}
+
+/* The namespaces above the names in the list: readable, and still quieter than the names. */
+.ant-select-dropdown.schema-search-popup .ant-select-item-group {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+/* Below a type's page, set off from it and quieter than its content. */
+.ant-layout-footer.app-footer {
+  padding: 16px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  color: rgba(0, 0, 0, 0.65);
+}
+
+/*
+ * Links in content: a type's documentation, the footer of its page and the error page. antd's link blue
+ * is too light for small text, and they are underlined so that colour is not all that marks them.
+ */
+a.doc-link,
+.app-footer .site-details a,
+.error-message .ant-result-extra a {
+  color: var(--readable-blue);
+  text-decoration: underline;
+}
+
+/* antd would turn them a lighter blue, so a thicker line marks hover and focus instead. */
+a.doc-link:is(:hover, :active, :focus-visible),
+.app-footer .site-details a:is(:hover, :active, :focus-visible),
+.error-message .ant-result-extra a:is(:hover, :active, :focus-visible) {
+  color: var(--readable-blue);
+  text-decoration: underline 2px;
+}
+
+a.doc-link:focus-visible,
+.app-footer .site-details a:focus-visible,
+.error-message .ant-result-extra a:focus-visible {
+  outline: 2px solid var(--readable-blue);
+  outline-offset: 1px;
 }
 
 .page-title {
@@ -372,8 +425,23 @@
 
 /* Takes the place of the whole app when the schema list cannot be loaded. */
 .page-error {
-  padding: 96px 24px;
-  text-align: center;
+  padding-top: 48px;
+}
+
+/* Stands for a page that cannot be shown. */
+.error-message {
+  overflow-wrap: anywhere;
+}
+
+.error-message h2 {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+/* antd's description grey is too light on the page's grey. */
+.error-message .ant-result-subtitle {
+  color: rgba(0, 0, 0, 0.65);
 }
 
 /* The row under an enum field: only its own padding indents the symbol list. */

@@ -1,5 +1,5 @@
 import { Component, ReactNode } from "react";
-import ErrorMessage from "./ErrorMessage";
+import SchemaError from "./SchemaError";
 
 interface PropsType {
     children: ReactNode;
@@ -15,7 +15,7 @@ class ErrorBoundary extends Component<PropsType, { failed: boolean }> {
 
     render(): ReactNode {
         if (this.state.failed) {
-            return <ErrorMessage message="Something went wrong while displaying this schema." />;
+            return <SchemaError message="Something went wrong while displaying this schema" />;
         }
         return this.props.children;
     }

@@ -92,7 +92,10 @@ describe("SchemaIndexProvider", () => {
 
         await requests[0].reply(reply);
 
-        expect(screen.getByRole("alert")).toHaveTextContent("Documentation could not be loaded!");
+        expect(screen.getByRole("alert")).toHaveTextContent("Documentation could not be loaded");
+        // There is nowhere to lead: the home page needs the same file.
+        expect(screen.queryByRole("link")).not.toBeInTheDocument();
+        expect(document.title).toBe("Avro Docs");
         expect(screen.getByText(detail)).toBeInTheDocument();
         expect(screen.queryByText(/Types:/)).not.toBeInTheDocument();
         expect(loading()).not.toBeInTheDocument();
@@ -118,7 +121,7 @@ describe("Home", () => {
 
         expect(screen.getByRole("heading", { name: "No schemas were found" })).toBeInTheDocument();
         expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-        expect(screen.queryByText("Start by selecting or searching for a type")).not.toBeInTheDocument();
+        expect(screen.queryByText("Start by selecting or searching for a schema")).not.toBeInTheDocument();
     });
 
     it("offers the search box when there are schemas", async () => {
@@ -126,7 +129,7 @@ describe("Home", () => {
 
         await requests[0].reply(found({ schemas: [planet] }));
 
-        expect(screen.getByText("Start by selecting or searching for a type")).toBeInTheDocument();
+        expect(screen.getByText("Start by selecting or searching for a schema")).toBeInTheDocument();
         expect(screen.getByRole("combobox")).toBeInTheDocument();
         expect(screen.queryByText("No schemas were found")).not.toBeInTheDocument();
     });
@@ -186,14 +189,14 @@ describe("site details", () => {
         expect(screen.queryByRole("link")).not.toBeInTheDocument();
     });
 
-    it("has only the plain credit in the footer of a default schema page", async () => {
+    it("has no footer on a default schema page", async () => {
         openPage();
 
         await reply({});
 
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Avro Docs");
-        expect(items()).toEqual(["Avro Docs"]);
-        expect(footer().querySelector("a")).toBeNull();
+        expect(footer()).toBeNull();
+        expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
     });
 
     it("keeps the plain credit under the default title, whatever else is set", async () => {
@@ -211,7 +214,7 @@ describe("site details", () => {
         await reply({ title: "a".repeat(81), repoUrl: "javascript:alert(1)", release: 7 });
 
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Avro Docs");
-        expect(items()).toEqual(["Avro Docs"]);
+        expect(footer()).toBeNull();
         expect(document.querySelector("a[href^='javascript']")).toBeNull();
     });
 
