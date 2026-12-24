@@ -3,7 +3,7 @@ import { collectNamedTypes, findUndefinedNames, toNamedDefinition } from "./coll
 import { describeType, SchemaContext, TypeDescription } from "./describe";
 import { resolveName, resolveReference } from "./names";
 import { buildEnumRows, buildFieldRows, FieldRow } from "./rows";
-import { buildIndex, createSchemaIndex, groupByNamespace, schemaUrl } from "./schemaIndex";
+import { buildIndex, createSchemaIndex, groupByNamespace, readSchemaIndex, schemaUrl } from "./schemaIndex";
 
 const record = (name: string, fields: unknown[], extra: object = {}) => ({ type: "record", name, fields, ...extra });
 const field = (name: string, type: unknown, extra: object = {}) => ({ name, type, ...extra });
@@ -370,5 +370,29 @@ describe("schema index", () => {
     it("does not double the slash after the base URL", () => {
         expect(schemaUrl("./", "a.avsc")).toBe("./avro/a.avsc");
         expect(schemaUrl("/", "a.avsc")).toBe("/avro/a.avsc");
+    });
+});
+
+describe("readSchemaIndex", () => {
+    const entry = { fullName: "com.example.sky.Planet", namespace: "com.example.sky", name: "Planet", type: "record", path: "Planet.avsc" };
+
+    it("gives the entries of an index, including an empty one and one with keys it does not know", () => {
+        expect(readSchemaIndex({ schemas: [entry] })).toEqual([entry]);
+        expect(readSchemaIndex({ schemas: [] })).toEqual([]);
+        expect(readSchemaIndex({ schemas: [entry], generated: "today" })).toEqual([entry]);
+    });
+
+    it.each([
+        ["null", null],
+        ["a string", "schemas"],
+        ["a bare array", [entry]],
+        ["no schemas", {}],
+        ["schemas that are not an array", { schemas: {} }],
+        ["an entry that is not an object", { schemas: [entry, "Planet"] }],
+        ["a missing field", { schemas: [{ ...entry, path: undefined }] }],
+        ["a field that is not a string", { schemas: [{ ...entry, namespace: 1 }] }],
+        ["a type that is not a named kind", { schemas: [{ ...entry, type: "array" }] }],
+    ])("rejects %s", (_case, value) => {
+        expect(readSchemaIndex(value)).toBeUndefined();
     });
 });

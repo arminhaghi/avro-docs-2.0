@@ -1,13 +1,13 @@
-/** The list of top-level types, written by bin/GenerateList.ts and compiled into the app. */
+/** The list of top-level types: built from the schema files, and read by the app as schema-index.json. */
 import { findUndefinedNames, toNamedDefinition } from "./collect";
-import type { NamedKind } from "./types";
+import { isObject, NamedKind } from "./types";
 
 export interface IndexEntry {
     fullName: string;
     namespace: string;
     name: string;
     type: NamedKind;
-    /** Path of the schema file, relative to public/avro, with "/" separators. */
+    /** Path of the schema file, relative to the schema folder, with "/" separators. */
     path: string;
 }
 
@@ -61,6 +61,22 @@ export function buildIndex(files: SchemaFile[]): { entries: IndexEntry[]; warnin
             .sort((a, b) => compare(a.namespace, b.namespace) || compare(a.name, b.name)),
         warnings,
     };
+}
+
+const namedKinds: unknown[] = ["record", "enum", "fixed"] satisfies NamedKind[];
+
+function isIndexEntry(value: unknown): value is IndexEntry {
+    return isObject(value)
+        && [value.fullName, value.namespace, value.name, value.path].every(property => typeof property === "string")
+        && namedKinds.includes(value.type);
+}
+
+/** The entries of a parsed schema-index.json, or undefined if the value is not a schema index. */
+export function readSchemaIndex(value: unknown): IndexEntry[] | undefined {
+    if (!isObject(value) || !Array.isArray(value.schemas) || !value.schemas.every(isIndexEntry)) {
+        return undefined;
+    }
+    return value.schemas;
 }
 
 export function createSchemaIndex(entries: IndexEntry[]): SchemaIndex {

@@ -8,7 +8,7 @@ import { isObject } from "../src/schema/types";
 
 // Tests run from the root of the project. Only the sample set that ships with the project is checked:
 // a copy of the project that replaces the samples with its own schemas has nothing to check here.
-const schemaDirectory = "./public/avro/com/example/movies";
+const schemaDirectory = "./samples/com/example/movies";
 
 const samples = !fs.existsSync(schemaDirectory) ? [] : fs.readdirSync(schemaDirectory, { recursive: true, encoding: "utf8" })
     .filter(file => file.endsWith(".avsc"))

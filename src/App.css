@@ -81,6 +81,13 @@
   text-wrap: balance;
 }
 
+/* Takes the place of the search box when there is nothing to search. */
+.home-content p.home-note {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+  text-wrap: balance;
+}
+
 .home-search.ant-select {
   width: 50%;
   min-width: 280px;
@@ -122,6 +129,12 @@
   display: flex;
   justify-content: center;
   padding: 96px 24px;
+}
+
+/* Takes the place of the whole app when the schema list cannot be loaded. */
+.page-error {
+  padding: 96px 24px;
+  text-align: center;
 }
 
 /* The row under an enum field: only its own padding indents the symbol list. */
