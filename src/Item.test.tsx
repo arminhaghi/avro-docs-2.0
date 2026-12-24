@@ -79,6 +79,15 @@ describe("Item", () => {
         expect(screen.getByText("fieldOfA")).toBeInTheDocument();
     });
 
+    it("shows a loading indicator until the file arrives", async () => {
+        open("/com.example.A");
+        expect(screen.getByRole("status", { name: "Loading schema" })).toBeInTheDocument();
+
+        await requests[0].reply(found(schema("A", "fieldOfA")));
+
+        expect(screen.queryByRole("status", { name: "Loading schema" })).not.toBeInTheDocument();
+    });
+
     it("drops the previous schema when navigating to a type that does not exist", async () => {
         const go = open("/com.example.A");
         await requests[0].reply(found(schema("A", "fieldOfA")));
@@ -179,6 +188,17 @@ describe("Record table", () => {
         expect(link).toHaveAttribute("href", "https://example.com/guide");
         expect(link).toHaveAttribute("target", "_blank");
         expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    });
+
+    // A code element may only hold inline content, and code written in the text has to stand out.
+    it("renders the documentation of a type as blocks, with only its code spans as code", async () => {
+        open("/com.example.A");
+        await requests[0].reply(found({ ...record, doc: "Uses `colour`.\n\n- one item" }));
+
+        const item = screen.getByText("one item");
+        expect(item.closest("code")).toBeNull();
+        expect(item.closest(".type-doc")).not.toBeNull();
+        expect(screen.getByText("colour", { selector: "code" }).parentElement?.closest("code")).toBeNull();
     });
 });
 

@@ -1,8 +1,8 @@
 import { Layout } from "antd";
 import type { JSX } from "react";
 import { Link } from "react-router";
+import logoMark from "../assets/logo-mark.svg";
 import SchemaSearch from "./SchemaSearch";
-import smallLogo from "./small-logo.png";
 
 const AppHeader = (): JSX.Element => {
     const { Header } = Layout;
@@ -10,8 +10,8 @@ const AppHeader = (): JSX.Element => {
     return (
         <Header className="app-header" style={{ backgroundColor: "#00092D" }} >
             <Link to="/">
-                <h1 style={{ color: "#ffffff", margin: 0 }}>
-                    <img src={smallLogo} style={{ width: "42px", marginRight: "15px", marginTop: "-5px" }} alt="logo" />
+                <h1 className="app-title">
+                    <img src={logoMark} className="app-title-mark" alt="" />
                     Avro Docs
                 </h1>
             </Link>

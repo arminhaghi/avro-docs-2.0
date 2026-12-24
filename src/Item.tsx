@@ -1,3 +1,4 @@
+import { Spin } from "antd";
 import { useEffect, useMemo, useState, type JSX } from "react";
 import { useParams, useLocation } from "react-router";
 import Enum from "./components/Enum";
@@ -6,7 +7,6 @@ import ErrorMessage from "./components/ErrorMessage";
 import Fixed from "./components/Fixed";
 import Record from "./components/Record";
 import { useSchemaIndex } from "./context/data";
-import loading from "./loading.png";
 import { collectNamedTypes, toNamedDefinition } from "./schema/collect";
 import { SchemaIndex, schemaUrl } from "./schema/schemaIndex";
 
@@ -80,7 +80,11 @@ const SchemaPage = ({ item, source }: PageProps): JSX.Element => {
         return <ErrorMessage message={NOT_FOUND} detail={`There is no schema file for ${source ?? item}.`} />;
     }
     if (state.status === "loading") {
-        return <img src={loading} className="App-logo" alt="loading..." />;
+        return (
+            <div className="schema-loading" role="status" aria-label="Loading schema">
+                <Spin size="large" />
+            </div>
+        );
     }
     if (state.status === "failed") {
         return <ErrorMessage message={state.message} detail={path} />;

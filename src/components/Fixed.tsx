@@ -12,7 +12,7 @@ const Fixed = ({ definition }: { definition: NamedDefinition }): JSX.Element => 
         <div style={{ padding: "24px" }}>
             <PageTitle name={definition.name} kind="fixed" />
             <p>Fully qualified name: <strong>{definition.fullName}</strong></p>
-            <code><Markdown text={stringOrEmpty(definition.schema.doc)} /></code>
+            <div className="type-doc"><Markdown text={stringOrEmpty(definition.schema.doc)} /></div>
             <Alert title={`Size ${definition.schema.size}${logical ? `, ${logical}` : ""}`} type="info" showIcon />
         </div>
     );
