@@ -1,6 +1,7 @@
 import { Layout } from "antd";
 import type { JSX } from "react";
 import logoMark from "./assets/logo-mark.svg";
+import { Favorites, RecentlyViewed } from "./components/HomeSections";
 import SchemaSearch from "./components/SchemaSearch";
 import SiteDetails, { hasSiteDetails } from "./components/SiteDetails";
 import { useSchemaIndex, useSiteInfo } from "./context/data";
@@ -31,6 +32,8 @@ const Home = (): JSX.Element => {
                             size="large"
                             autoFocus
                         />
+                        <Favorites />
+                        <RecentlyViewed />
                     </>
                 )}
             </Content>

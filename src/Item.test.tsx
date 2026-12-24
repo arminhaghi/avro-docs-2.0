@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useNavigate, type NavigateFunction } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Item from "./Item";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { SchemaIndexContext } from "./context/data";
 import { createSchemaIndex, IndexEntry } from "./schema/schemaIndex";
+import { readFavorites, readRecents, recordVisit } from "./storage/savedPages";
 
 const entry = (name: string): IndexEntry => (
     { fullName: `com.example.${name}`, namespace: "com.example", name, type: "record", path: `files/${name}.avsc` }
@@ -30,7 +31,12 @@ let requests: { url: string; reply: (reply: Reply) => Promise<void> }[] = [];
 const realFetch = window.fetch;
 const realConsoleError = console.error;
 
+/** The route the page is at, and a way to move through history. */
+let url = "";
+let router!: NavigateFunction;
+
 beforeEach(() => {
+    localStorage.clear();
     requests = [];
     window.fetch = ((url: string) => new Promise<Reply>(resolve => {
         requests.push({
@@ -50,9 +56,10 @@ afterEach(() => {
 });
 
 const open = (path: string) => {
-    let navigate!: NavigateFunction;
     const Page = () => {
-        navigate = useNavigate();
+        router = useNavigate();
+        const { pathname, search } = useLocation();
+        url = pathname + search;
         return <Item />;
     };
     render(
@@ -65,7 +72,7 @@ const open = (path: string) => {
         </SchemaIndexContext>,
     );
     return (to: string) => act(async () => {
-        await navigate(to);
+        await router(to);
     });
 };
 
@@ -207,6 +214,249 @@ describe("Record table", () => {
         expect(item.closest("code")).toBeNull();
         expect(item.closest(".type-doc")).not.toBeNull();
         expect(screen.getByText("colour", { selector: "code" }).parentElement?.closest("code")).toBeNull();
+    });
+});
+
+const pageSchema = {
+    type: "record",
+    name: "A",
+    namespace: "com.example",
+    doc: "About A.",
+    fields: [
+        { name: "hash", type: { type: "fixed", name: "Hash", size: 8 } },
+        { name: "child", type: { type: "record", name: "Child", fields: [{ name: "digest", type: "Hash" }] } },
+        { name: "colour", type: { type: "enum", name: "Colour", symbols: ["RED"] } },
+    ],
+};
+
+/** The child above as a schema of its own. */
+const childSchema = {
+    type: "record",
+    name: "Child",
+    namespace: "com.example",
+    fields: [{ name: "digest", type: { type: "fixed", name: "Hash", size: 8 } }],
+};
+
+const load = async (path: string) => {
+    const go = open(path);
+    await requests[0].reply(found(pageSchema));
+    return go;
+};
+
+const shownJson = () => document.querySelector("pre code")?.textContent;
+const pretty = (value: unknown) => JSON.stringify(value, null, 2);
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const choose = (view: "Docs" | "JSON") => fireEvent.click(screen.getByRole("radio", { name: view }));
+
+describe("JSON view", () => {
+    it("replaces the body with the file, keeping the heading, and is part of the URL", async () => {
+        await load("/com.example.A");
+        expect(screen.getByRole("radio", { name: "Docs" })).toBeChecked();
+
+        choose("JSON");
+
+        expect(url).toBe("/com.example.A?view=json");
+        expect(shownJson()).toBe(pretty(pageSchema));
+        expect(screen.queryByRole("table")).not.toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "A" })).toBeInTheDocument();
+        expect(screen.getByText("com.example.A", { selector: "strong" })).toBeInTheDocument();
+        expect(screen.getByText("About A.", { selector: "p" })).toBeInTheDocument();
+        expect(requests).toHaveLength(1);
+    });
+
+    it("comes from the URL, and Back returns to the documentation", async () => {
+        await load("/com.example.A");
+        choose("JSON");
+
+        await act(async () => {
+            await router(-1);
+        });
+
+        expect(url).toBe("/com.example.A");
+        expect(screen.getByRole("table")).toBeInTheDocument();
+        expect(shownJson()).toBeUndefined();
+    });
+
+    it("keeps the source of a nested type, whose JSON is a schema of its own", async () => {
+        await load("/com.example.Child?source=com.example.A&view=json");
+
+        expect(shownJson()).toBe(pretty(childSchema));
+
+        choose("Docs");
+        expect(url).toBe("/com.example.Child?source=com.example.A");
+        expect(screen.getByRole("link", { name: "Hash" })).toHaveAttribute("href", "/com.example.Hash?source=com.example.A");
+    });
+
+    it.each([
+        ["com.example.Colour", { type: "enum", name: "Colour", namespace: "com.example", symbols: ["RED"] }],
+        ["com.example.Hash", { type: "fixed", name: "Hash", namespace: "com.example", size: 8 }],
+    ])("is offered for %s too", async (fullName, expected) => {
+        await load(`/${fullName}?source=com.example.A`);
+
+        choose("JSON");
+
+        expect(shownJson()).toBe(pretty(expected));
+    });
+});
+
+describe("Copy schema", () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>();
+
+    beforeEach(() => {
+        writeText.mockReset().mockResolvedValue();
+        Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        Reflect.deleteProperty(navigator, "clipboard");
+    });
+
+    it("copies what the JSON view shows, from either view", async () => {
+        await load("/com.example.Child?source=com.example.A");
+
+        await act(async () => click("Copy schema"));
+        choose("JSON");
+
+        expect(writeText).toHaveBeenCalledWith(pretty(childSchema));
+        expect(writeText).toHaveBeenCalledWith(shownJson());
+    });
+
+    it("says for two seconds that it has copied, also to screen readers", async () => {
+        await load("/com.example.A");
+        vi.useFakeTimers();
+
+        await act(async () => click("Copy schema"));
+
+        expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+        expect(screen.getByRole("status")).toHaveTextContent("Schema copied to the clipboard");
+
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+
+        expect(screen.getByRole("button", { name: "Copy schema" })).toBeInTheDocument();
+        expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it.each([
+        ["refuses", () => writeText.mockRejectedValue(new Error("denied"))],
+        ["is missing", () => Reflect.deleteProperty(navigator, "clipboard")],
+    ])("says so when the clipboard %s", async (_what, breakClipboard) => {
+        console.error = () => undefined;
+        await load("/com.example.A");
+        breakClipboard();
+
+        await act(async () => click("Copy schema"));
+
+        expect(await screen.findByText("The schema could not be copied.")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Copied" })).not.toBeInTheDocument();
+    });
+});
+
+describe("Favorite star", () => {
+    it("adds and removes the type, and shows which it will do", async () => {
+        await load("/com.example.A");
+        const star = screen.getByRole("button", { name: "Add A to favorites" });
+        expect(star).toHaveAttribute("aria-pressed", "false");
+
+        fireEvent.click(star);
+
+        expect(star).toHaveAccessibleName("Remove A from favorites");
+        expect(star).toHaveAttribute("aria-pressed", "true");
+        expect(readFavorites()).toEqual([{ fullName: "com.example.A", kind: "record" }]);
+
+        fireEvent.click(star);
+
+        expect(star).toHaveAttribute("aria-pressed", "false");
+        expect(readFavorites()).toEqual([]);
+    });
+
+    it("works for a nested type, which is stored with its source", async () => {
+        await load("/com.example.Colour?source=com.example.A&view=json");
+
+        click("Add Colour to favorites");
+
+        expect(readFavorites()).toEqual([{ fullName: "com.example.Colour", source: "com.example.A", kind: "enum" }]);
+    });
+});
+
+describe("a type with its own file that another file defines too", () => {
+    const hash = { type: "fixed", name: "Hash", size: 8 };
+    const b = { type: "record", name: "B", namespace: "com.example", fields: [{ name: "hash", type: hash }] };
+    const a = { type: "record", name: "A", namespace: "com.example", fields: [{ name: "b", type: b }] };
+    const nested = "/com.example.B?source=com.example.A";
+    const own = "/com.example.B";
+
+    it("is viewed once, whichever way it was reached", async () => {
+        const go = open(nested);
+        await requests[0].reply(found(a));
+        expect(readRecents()).toEqual([{ fullName: "com.example.B", source: "com.example.A", kind: "record" }]);
+
+        await go(own);
+        await requests[1].reply(found(b));
+
+        expect(readRecents()).toEqual([{ fullName: "com.example.B", kind: "record" }]);
+    });
+
+    it.each([[nested, a, own, b], [own, b, nested, a]])(
+        "shows the star pressed on the other route after starring it at %s",
+        async (from, fromFile, to, toFile) => {
+            const go = open(from);
+            await requests[0].reply(found(fromFile));
+            click("Add B to favorites");
+            const starred = readFavorites();
+
+            await go(to);
+            await requests[1].reply(found(toFile));
+
+            expect(screen.getByRole("button", { name: "Remove B from favorites" })).toHaveAttribute("aria-pressed", "true");
+            expect(readFavorites()).toEqual(starred);
+
+            click("Remove B from favorites");
+            expect(readFavorites()).toEqual([]);
+        },
+    );
+});
+
+describe("visits", () => {
+    const visited = () => readRecents().map(saved => saved.fullName);
+
+    it("are recorded once the page shows a type, with the source of a nested one and without the view", async () => {
+        const go = open("/com.example.Hash?source=com.example.A&view=json");
+        expect(visited()).toEqual([]);
+
+        await requests[0].reply(found(pageSchema));
+
+        expect(readRecents()).toEqual([{ fullName: "com.example.Hash", source: "com.example.A", kind: "fixed" }]);
+
+        await go("/com.example.A");
+        await requests[1].reply(found(pageSchema));
+
+        expect(visited()).toEqual(["com.example.A", "com.example.Hash"]);
+    });
+
+    it.each([
+        ["a file that does not load", "/com.example.A", missing],
+        ["a file that is not a schema", "/com.example.A", found(["not a schema"])],
+        ["a type the file does not define", "/com.example.Nope?source=com.example.A", found(pageSchema)],
+    ])("are not recorded for %s", async (_what, path, reply) => {
+        open(path);
+
+        await requests[0].reply(reply);
+
+        expect(screen.getByRole("alert")).toBeInTheDocument();
+        expect(visited()).toEqual([]);
+    });
+
+    it("are not recorded again when only the view changes", async () => {
+        await load("/com.example.A");
+        act(() => recordVisit({ fullName: "com.example.B", kind: "record" }));
+
+        choose("JSON");
+        choose("Docs");
+
+        expect(visited()).toEqual(["com.example.B", "com.example.A"]);
     });
 });
 

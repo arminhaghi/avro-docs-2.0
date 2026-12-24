@@ -3,9 +3,7 @@ import { useMemo, type JSX } from "react";
 import { EnumColumns, RecordColumns } from "../models/TableColumns";
 import type { SchemaContext } from "../schema/describe";
 import { buildFieldRows, type EnumRow, type FieldRow } from "../schema/rows";
-import { NamedDefinition, stringOrEmpty } from "../schema/types";
-import Markdown from "./Markdown";
-import PageTitle from "./PageTitle";
+import type { NamedDefinition } from "../schema/types";
 
 interface PropsType {
     definition: NamedDefinition;
@@ -59,24 +57,20 @@ const columns: TableColumnsType<TableRow> = RecordColumns.map((column, columnInd
     },
 }));
 
+/** The body of a record's page: the table of its fields. */
 const Record = ({ definition, context }: PropsType): JSX.Element => {
     const rows = useMemo(() => toTableRows(buildFieldRows(definition, context)), [definition, context]);
 
     return (
-        <div style={{ padding: "24px" }}>
-            <PageTitle name={definition.name} kind="record" />
-            <p>Fully qualified name: <strong>{definition.fullName}</strong></p>
-            <div className="type-doc"><Markdown text={stringOrEmpty(definition.schema.doc)} /></div>
-            <Table
-                bordered
-                columns={columns}
-                dataSource={rows}
-                pagination={false}
-                // Lets the table scroll sideways on narrow screens instead of widening the page.
-                scroll={{ x: 640 }}
-                expandable={{ indentSize: INDENT }}
-            />
-        </div>
+        <Table
+            bordered
+            columns={columns}
+            dataSource={rows}
+            pagination={false}
+            // Lets the table scroll sideways on narrow screens instead of widening the page.
+            scroll={{ x: 640 }}
+            expandable={{ indentSize: INDENT }}
+        />
     );
 };
 

@@ -157,6 +157,202 @@
   overflow-wrap: anywhere;
 }
 
+.page-title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+/* Sits close to the name it belongs to. */
+.page-title .favorite-toggle {
+  margin-inline-start: -6px;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 18px;
+}
+
+/* Dark enough to stand out from the page's grey. */
+.page-title .favorite-toggle.is-favorite {
+  color: #ad6800;
+}
+
+/* Wide enough for either label, so that the row does not shift. */
+.page-title .copy-schema {
+  min-width: 136px;
+}
+
+/* The default track has the page's own colour. */
+.page-title .ant-segmented {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.schema-json {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #f0f0f0;
+  border-radius: 2px;
+  background: #ffffff;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Favorites and recently viewed, under the search box and as wide as it. */
+.home-section {
+  width: 50%;
+  min-width: 280px;
+  margin: 32px auto 0;
+  text-align: left;
+}
+
+.home-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+/* A quieter relative of the wordmark. */
+.home-content .home-section h2 {
+  margin: 0;
+  color: #a9b1c9;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.home-clear {
+  min-width: 44px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #a9b1c9;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-card {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.saved-card:hover,
+.saved-card:focus-within {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* The extra class in front outweighs antd's own link colours and its removal of outlines. */
+.saved-card a.saved-link {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 5px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+/* The name gets the room it needs first; the namespace takes what is left. */
+.saved-name,
+.saved-namespace {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-name {
+  font-weight: 500;
+}
+
+.saved-namespace {
+  flex: 1 1 0;
+  color: #a9b1c9;
+  font-size: 12px;
+}
+
+.saved-kind {
+  color: #a9b1c9;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.saved-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #c5cbe0;
+  cursor: pointer;
+}
+
+.saved-action.saved-star {
+  color: #ffd666;
+}
+
+.saved-action:hover:not(:disabled),
+.home-clear:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.saved-action.saved-star:hover {
+  color: #ffd666;
+}
+
+.saved-action:disabled {
+  color: rgba(255, 255, 255, 0.22);
+  cursor: default;
+}
+
+.saved-card a.saved-link:focus-visible,
+.saved-action:focus-visible,
+.home-clear:focus-visible {
+  outline: 2px solid #69b1ff;
+  outline-offset: 1px;
+}
+
 /* A type's own documentation is set in monospace; code spans in it are told apart by their shading. */
 .type-doc {
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;

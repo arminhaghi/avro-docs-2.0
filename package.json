@@ -43,6 +43,7 @@
     "prepack": "npm run build:package"
   },
   "devDependencies": {
+    "@ant-design/icons": "6.3.4",
     "@eslint-react/eslint-plugin": "5.30.10",
     "@eslint/js": "10.0.1",
     "@stylistic/eslint-plugin": "6.1.1",
