@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { useTabTitle } from "../context/data";
 import { NamedDefinition, stringOrEmpty } from "../schema/types";
 import { recordVisit, SavedPage } from "../storage/savedPages";
+import Collapsible from "./Collapsible";
 import CopySchemaButton from "./CopySchemaButton";
 import FavoriteButton from "./FavoriteButton";
 import Markdown from "./Markdown";
@@ -38,6 +39,7 @@ const TypePage = ({ definition, page, json, children }: PropsType): JSX.Element 
     });
 
     useTabTitle(definition.name);
+    const doc = stringOrEmpty(definition.schema.doc);
 
     // This is only rendered when a type is shown, which is what counts as a visit.
     const { fullName, source, kind } = page;
@@ -56,7 +58,11 @@ const TypePage = ({ definition, page, json, children }: PropsType): JSX.Element 
                 <Segmented aria-label="View" options={views} value={view} onChange={changeView} />
             </PageTitle>
             <p>Fully qualified name: <strong>{definition.fullName}</strong></p>
-            <div className="type-doc"><Markdown text={stringOrEmpty(definition.schema.doc)} /></div>
+            {doc && (
+                <Collapsible lines={7} className="type-doc">
+                    <Markdown text={doc} />
+                </Collapsible>
+            )}
             {view === "json" ? <pre className="schema-json"><code>{json}</code></pre> : children}
         </div>
     );

@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFun
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Item from "./Item";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { measure } from "./components/measure";
 import { SchemaIndexContext } from "./context/data";
 import { createSchemaIndex, IndexEntry } from "./schema/schemaIndex";
 import { readFavorites, readRecents, recordVisit } from "./storage/savedPages";
@@ -244,6 +245,134 @@ describe("Record table", () => {
         expect(item.closest("code")).toBeNull();
         expect(item.closest(".type-doc")).not.toBeNull();
         expect(screen.getByText("colour", { selector: "code" }).parentElement?.closest("code")).toBeNull();
+    });
+});
+
+describe("Record table layout", () => {
+    const show = async (fields: unknown[], extra: object = {}) => {
+        open("/com.example.A");
+        await requests[0].reply(found({ type: "record", name: "A", namespace: "com.example", fields, ...extra }));
+    };
+    const headers = () => screen.getAllByRole("columnheader").map(header => header.textContent);
+    const expand = (fieldName: string) => fireEvent.click(
+        document.querySelector(`[data-row-key^="${fieldName}-"] button.ant-table-row-expand-icon`)!,
+    );
+    const columnWidths = () => Array.from(document.querySelectorAll("col"), col => col.style.width);
+    const cell = (row: string, column: number) => document.querySelector(`[data-row-key="${row}"]`)!.children[column] as HTMLElement;
+
+    const child = (fields: unknown[]) => ({ name: "child", type: { type: "record", name: "Child", fields } });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("has a column for defaults when a field has one", async () => {
+        await show([{ name: "count", type: "int", default: 0 }]);
+
+        expect(headers()).toEqual(["Name", "Data type", "Default", "Documentation"]);
+        // Documentation has no width of its own: it takes the rest.
+        expect(columnWidths()).toEqual(["20%", "19%", "24%"]);
+    });
+
+    it("has that column when only a nested field has a default", async () => {
+        await show([child([{ name: "inner", type: "string", default: "" }])]);
+
+        expect(headers()).toContain("Default");
+    });
+
+    it("leaves the column out when no field at any depth has a default", async () => {
+        const colour = { name: "colour", type: { type: "enum", name: "Colour", symbols: ["RED"], default: "RED" } };
+        await show([child([{ name: "inner", type: "int" }]), colour]);
+
+        expect(headers()).toEqual(["Name", "Data type", "Documentation"]);
+        expect(columnWidths()).toEqual(["20%", "19%"]);
+
+        expand("colour");
+
+        expect(screen.getByText("RED").closest(".symbols-cell")).toHaveAttribute("colspan", "3");
+    });
+
+    it("spans an enum's symbols over the column for defaults too", async () => {
+        const colour = { name: "colour", type: { type: "enum", name: "Colour", symbols: ["RED"] }, default: "RED" };
+        await show([colour]);
+
+        expand("colour");
+
+        expect(screen.getByText("RED").closest(".symbols-cell")).toHaveAttribute("colspan", "4");
+    });
+
+    it("lets a long name break between its words without changing its text", async () => {
+        const name = "colourGradingReference_source";
+        await show([{ name, type: { type: "record", name: "SurvivingPrint", fields: [] } }]);
+
+        const field = cell(`${name}-0`, 0).querySelector(".field-name")!;
+        expect(field.textContent).toBe(name);
+        expect(field.querySelectorAll("wbr")).toHaveLength(3);
+        const link = screen.getByRole("link", { name: "SurvivingPrint" });
+        expect(link.textContent).toBe("SurvivingPrint");
+        expect(link.querySelectorAll("wbr")).toHaveLength(1);
+    });
+
+    it("keeps each OR with the branch after it", async () => {
+        await show([{ name: "value", type: ["null", "string", "int"] }]);
+
+        const branches = Array.from(cell("value-0", 1).querySelectorAll(".union-branch"), branch => branch.textContent);
+        expect(branches).toEqual(["NULL", "ORSTRING", "ORINT"]);
+        expect(cell("value-0", 1)).toHaveTextContent("NULLORSTRINGORINT");
+    });
+
+    it.each([
+        ["an object", { mark: "none", faded: true }, "{\n  \"mark\": \"none\",\n  \"faded\": true\n}"],
+        ["an array", ["REPAIR", "SCAN"], "[\n  \"REPAIR\",\n  \"SCAN\"\n]"],
+        ["a string", "not yet", "\"not yet\""],
+    ])("lays out %s default once it is expanded", async (_what, value, laidOut) => {
+        vi.spyOn(measure, "isCutOff").mockReturnValue(true);
+        await show([{ name: "value", type: "string", default: value }]);
+        const shown = () => cell("value-0", 2).querySelector(".collapsible-content")!.textContent;
+        expect(shown()).toBe(JSON.stringify(value));
+
+        fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+
+        expect(shown()).toBe(laidOut);
+    });
+
+    it("has no control on text that fits, and nothing at all for a missing default or doc", async () => {
+        await show([{ name: "a", type: "int", default: 1, doc: "Short." }, { name: "b", type: "int" }]);
+
+        expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+        expect(cell("b-1", 2)).toBeEmptyDOMElement();
+        expect(cell("b-1", 3)).toBeEmptyDOMElement();
+    });
+
+    it("cuts a long description of the type, and leaves one out that is not there", async () => {
+        vi.spyOn(measure, "isCutOff").mockReturnValue(true);
+        await show([], { doc: "A long story." });
+
+        const toggle = screen.getByRole("button", { name: "Show more" });
+        expect(toggle.closest(".type-doc")).toHaveTextContent("A long story.");
+    });
+
+    it("renders headings in documentation below the page's own", async () => {
+        await show([], { doc: "# One\n## Two\n### Three\n#### Four\n##### Five\n###### Six" });
+
+        const levels = ["One", "Two", "Three", "Four", "Five", "Six"]
+            .map(name => screen.getByRole("heading", { name }).tagName);
+        expect(levels).toEqual(["H3", "H4", "H5", "H6", "H6", "H6"]);
+        expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("A");
+    });
+
+    it("summarizes a type's documentation in plain text for its tag", async () => {
+        const hash = { type: "fixed", name: "Hash", size: 8, doc: "A **digest** of `one` [reel](https://example.com).\n\nMore." };
+        await show([{ name: "hash", type: hash }]);
+        vi.useFakeTimers();
+
+        fireEvent.mouseEnter(screen.getByRole("link", { name: "Hash" }).closest(".ant-tag")!);
+        await act(async () => {
+            vi.advanceTimersByTime(1000);
+        });
+        vi.useRealTimers();
+
+        expect(await screen.findByRole("tooltip")).toHaveTextContent(/^A digest of one reel\.$/);
     });
 });
 

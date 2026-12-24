@@ -406,15 +406,210 @@ a.doc-link:focus-visible,
   outline-offset: 1px;
 }
 
-/* A type's own documentation is set in monospace; code spans in it are told apart by their shading. */
-.type-doc {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+/* A type's and a field's documentation keep to a comfortable measure, about 75 characters. */
+.type-doc,
+.field-doc {
+  max-width: 34em;
 }
 
-.type-doc code {
+.type-doc {
+  margin-bottom: 16px;
+}
+
+.markdown {
+  overflow-wrap: anywhere;
+}
+
+.markdown :is(p, ul, ol, pre, blockquote) {
+  margin: 0 0 8px;
+}
+
+/* Headings inside documentation only part it; they stay close to the size of its text. */
+.markdown :is(h3, h4, h5, h6) {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+.markdown h3 {
+  font-size: 15px;
+}
+
+.markdown :is(ul, ol) {
+  padding-inline-start: 20px;
+}
+
+.markdown li > :is(ul, ol, p) {
+  margin-bottom: 0;
+}
+
+/* Monospace looks larger than the text around it at the same size. */
+.markdown code {
   padding: 1px 4px;
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.06);
+  font-size: 13px;
+}
+
+/* A code block is shaded as one, not line by line, and scrolls within itself. */
+.markdown pre {
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.05);
+  font-size: 13px;
+  overflow-x: auto;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+  overflow-wrap: normal;
+}
+
+.markdown blockquote {
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid rgba(0, 0, 0, 0.2);
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.markdown img {
+  max-width: 100%;
+}
+
+.markdown > :first-child,
+.markdown :is(li, blockquote) > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child,
+.markdown :is(li, blockquote) > :last-child {
+  margin-bottom: 0;
+}
+
+/* Content that may be cut short, see Collapsible. */
+.collapsible {
+  line-height: 22px;
+}
+
+/* The room at the sides, taken back by the margin, keeps a link's focus outline from being cut. */
+.collapsible-clip {
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
+.collapsible:not(.is-expanded) > .collapsible-clip {
+  max-height: calc(var(--lines) * 1lh);
+}
+
+/* The end fades by a mask, which works on whatever colour is behind it. */
+.collapsible.is-clipped:not(.is-expanded) > .collapsible-clip {
+  overflow: clip;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5lh), transparent);
+}
+
+/* Holds the margins of what is in it, so that its height is all of its content's. */
+.collapsible-content {
+  display: flow-root;
+}
+
+.collapsible-toggle {
+  display: block;
+  min-height: 24px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--readable-blue);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  /* Where the page scrolls to the button, some of the block above it stays in view. */
+  scroll-margin: 160px 0 16px;
+}
+
+.collapsible-toggle:hover {
+  text-decoration: underline;
+}
+
+.collapsible-toggle:focus-visible {
+  outline: 2px solid var(--readable-blue);
+  outline-offset: 1px;
+}
+
+.default-value .collapsible-content {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A record's table. The hover is stronger than antd's, so that the tint of nested rows stays well below it. */
+.record-table.ant-table-wrapper .ant-table-thead > tr > th,
+.record-table.ant-table-wrapper .ant-table-tbody > tr > td {
+  padding: 10px 16px;
+  vertical-align: top;
+}
+
+.record-table.ant-table-wrapper .ant-table-tbody > tr.ant-table-row:not(.ant-table-row-level-0) > td {
+  background: #f7f9fc;
+}
+
+.record-table.ant-table-wrapper .ant-table-tbody > tr.ant-table-row > td.ant-table-cell-row-hover {
+  background: #ebf2fc;
+}
+
+/* Sits beside the indent and the expand icon as a block, so that its later lines start where its first does. */
+.field-name {
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+
+.symbol-name {
+  overflow-wrap: anywhere;
+}
+
+/* The row under an enum field: only its own padding indents the symbol list. */
+.symbols-cell > .ant-table-row-indent,
+.symbols-cell > .ant-table-row-expand-icon {
+  display: none;
+}
+
+/* Tags line up as text does, wrap between each other, and then within themselves. */
+.type-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  row-gap: 4px;
+}
+
+.union-branch {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.type-tags .ant-tag {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A name that leads somewhere is told from one that does not by its underline. */
+.type-tags .ant-tag a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.type-tags .ant-tag a:is(:hover, :focus-visible) {
+  text-decoration-thickness: 2px;
+}
+
+.type-tags .ant-tag a:focus-visible {
+  outline: 2px solid var(--readable-blue);
+  outline-offset: 1px;
 }
 
 .schema-loading {
@@ -442,12 +637,6 @@ a.doc-link:focus-visible,
 /* antd's description grey is too light on the page's grey. */
 .error-message .ant-result-subtitle {
   color: rgba(0, 0, 0, 0.65);
-}
-
-/* The row under an enum field: only its own padding indents the symbol list. */
-.symbols-cell > .ant-table-row-indent,
-.symbols-cell > .ant-table-row-expand-icon {
-  display: none;
 }
 
 @media (max-width: 575px) {

@@ -1,0 +1,184 @@
+{
+  "type": "record",
+  "name": "RestorationProject",
+  "namespace": "com.example.movies.preservation",
+  "doc": "One effort to bring a film back from whatever material survives, from the first inspection to the delivery of a new **preservation master**. A project covers a single *version* of a film: a re-cut or an alternative ending is restored as a project of its own, so that decisions made for one never leak into the other.\n\nThe record is the shared memory of the archive, the laboratory and the colour and sound teams. People come back to it years later to ask why a shot looks the way it does, so write down the reasoning and not only the result.\n\n### How a project moves\n\n1. **Inspect** every surviving element and record its condition.\n2. **Repair** splices, perforations and tears, then clean the film.\n3. **Scan** the best source for each shot:\n   - prefer the earliest generation that is still sound\n   - fill gaps from later material, and say so in `sourceElements`\n4. **Grade and restore** picture and sound.\n5. **Approve** and deliver the master to the vault.\n\nBefore starting, check that you have:\n\n- the *condition report* for each element\n- a signed loan agreement for anything borrowed from another archive\n  - including who may handle it, and where\n- space for the scans, which run to several terabytes per feature\n\nThe [restoration handbook](https://example.com/handbook/preservation/restoration) explains each step in detail.\n\n> Restore what the audience of the first release could have seen. Do not improve on it. Grain, gate weave and the limits of the original stock are part of the work.\n\nA minimal record looks like this:\n\n```json\n{\n  \"projectCode\": \"GWN-1931-R2\",\n  \"stage\": \"INSPECTION\",\n  \"overallCondition\": \"DETERIORATING\",\n  \"sourceElements\": []\n}\n```",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Assigned when the project is opened."},
+    {"name": "titleId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "The title being restored."},
+    {"name": "projectCode", "type": "string"},
+    {
+      "name": "stage",
+      "type": {
+        "type": "enum",
+        "name": "RestorationStage",
+        "doc": "The step a project has reached. Stages can be revisited.",
+        "symbols": ["UNKNOWN", "INSPECTION", "REPAIR", "SCANNING", "GRADING", "SOUND", "APPROVAL", "COMPLETE", "ON_HOLD"],
+        "default": "UNKNOWN"
+      },
+      "default": "INSPECTION",
+      "doc": "Where the work stands now."
+    },
+    {
+      "name": "restorationRationale",
+      "type": "string",
+      "doc": "Why this film, and why now. Describe the threat to the surviving material, what would be lost if nothing were done, and what the restored version is for. A good rationale names the evidence: an inspection report that shows advancing acetate decay, the only known print of a regional release, a request from a festival retrospective, or an anniversary that brings funding and attention within reach. It should also say what the project will deliberately not attempt, such as rebuilding a lost reel from stills or recreating a tinting scheme for which no reference survives. Curators read this field first when two projects compete for the same scanner time, so write it for a colleague who has never seen the film and has ten minutes to decide whether it can wait another year."
+    },
+    {"name": "openedOn", "type": {"type": "int", "logicalType": "date"}},
+    {"name": "targetCompletion", "type": ["null", {"type": "int", "logicalType": "date"}], "default": null, "doc": "Day the master is due in the vault."},
+    {
+      "name": "overallCondition",
+      "type": {
+        "type": "enum",
+        "name": "ElementCondition",
+        "doc": "How well a piece of film or sound material has survived, judged at the bench by someone who has handled it.\n\nThe grade describes the material, not the picture on it. A print can show a heavily scratched image and still be `SERVICEABLE`, while a negative that looks flawless on a single frame may be `CRITICAL` because its base has begun to shrink and will not run through a sprocketed transport. Record the worst reel, and note the better ones separately.\n\nGrades are revised after every inspection. An element never improves on its own, so a grade that goes up should be explained by a repair or a treatment. `UNASSESSED` means nobody has opened the can yet; it is also what a reader with an older schema sees for a grade added later.",
+        "symbols": ["UNASSESSED", "STABLE", "SERVICEABLE", "DETERIORATING", "CRITICAL", "LOST"],
+        "default": "UNASSESSED"
+      },
+      "default": "UNASSESSED",
+      "doc": "The worst grade among the elements in use."
+    },
+    {
+      "name": "sourceElements",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "SurvivingElement",
+          "doc": "A physical piece of the film that still exists: a camera negative, an interpositive, a duplicate negative, a release print or a separate sound track.\n\nElements are described one by one, because two cans with the same label often differ in generation, completeness and decay. Keep an entry even for material that was rejected, with the reason, so that nobody has to inspect it again.",
+          "fields": [
+            {"name": "shelfMark", "type": "string", "doc": "The holding archive's own identifier, copied exactly as written on the can."},
+            {"name": "holdingArchive", "type": "string"},
+            {"name": "generationsFromNegative", "type": "int", "doc": "How many printing steps separate this element from the camera negative, which is `0`. Each step adds grain and contrast and bakes in the dirt and scratches of the material it was printed from, so the lowest number that is still sound usually wins."},
+            {"name": "condition", "type": "ElementCondition", "default": "UNASSESSED", "doc": "Grade from the latest inspection."},
+            {"name": "shrinkagePercent", "type": ["null", "double"], "default": null, "doc": "Measured across several points of the worst reel. Above roughly one percent the film should not go near a sprocketed gate; use a pinless scanner with a capstan drive instead."},
+            {"name": "reelNumbers", "type": {"type": "array", "items": "int"}, "default": []}
+          ]
+        }
+      },
+      "default": [],
+      "doc": "Every element found, including those not used."
+    },
+    {"name": "frameRate", "type": "float", "default": 24.0, "doc": "Frames per second the film is meant to be shown at."},
+    {
+      "name": "scanningPlan",
+      "type": {
+        "type": "record",
+        "name": "ScanningPlan",
+        "doc": "How the chosen elements are turned into image files. The plan is agreed before any film is loaded, because rescanning a fragile reel is a risk in itself and may not be possible a second time.\n\nIt covers the machine, the resolution and bit depth, how scratches are treated optically, and how the scanner is set up. Where a single reel needs different handling, note it on the reel and keep the plan for the project as a whole.",
+        "fields": [
+          {"name": "scannerModel", "type": "string", "doc": "Machine used, with its firmware version, since two scanners of the same model can render density differently."},
+          {"name": "horizontalResolution", "type": "int", "default": 4096, "doc": "Pixels across the frame. A 35 mm camera negative justifies 4K; a fourth-generation 16 mm print rarely holds more detail than 2K can capture, though a higher resolution renders its grain more faithfully."},
+          {"name": "bitDepth", "type": "int", "default": 16},
+          {"name": "useWetGate", "type": "boolean", "default": false, "doc": "Immerses the film in a liquid with the same refractive index as its base while it is scanned, which hides base scratches without any digital repair. It does nothing for scratches that have removed emulsion, and it must not be used on material whose tinting or toning the liquid would attack."},
+          {
+            "name": "calibration",
+            "type": {
+              "type": "record",
+              "name": "ScannerCalibration",
+              "doc": "The measurements that tie scanner code values to densities on the film. Take them at the start of every session and after any change of lamp, lens or gate.\n\nWithout them, two reels scanned a week apart cannot be matched except by eye.",
+              "fields": [
+                {"name": "calibratedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the measurements were taken, not when they were entered."},
+                {"name": "baseDensityRed", "type": "double", "doc": "Density of clear, processed film base in the red channel. It sets the floor of the scan: anything recorded below it is noise from the sensor and not information from the film."},
+                {"name": "baseDensityGreen", "type": "double"},
+                {"name": "baseDensityBlue", "type": "double", "doc": "Usually the first channel to drift as a colour stock fades, so compare it with earlier sessions before assuming that the scanner is at fault."},
+                {"name": "operator", "type": "string", "doc": "Who ran the calibration."}
+              ]
+            },
+            "doc": "Readings taken before the session, kept with the scans so that the density of any frame can be worked out again later."
+          }
+        ]
+      },
+      "doc": "Agreed between the archive and the laboratory."
+    },
+    {
+      "name": "colourGradingReferenceSourceApproval",
+      "type": [
+        {
+          "type": "record",
+          "name": "SurvivingPrintReference",
+          "doc": "A release print from the period, viewed on a projector with a suitable light source, that shows how the film was meant to look.",
+          "fields": [
+            {"name": "shelfMark", "type": "string", "default": "not yet located"},
+            {"name": "isFaded", "type": "boolean", "default": true, "doc": "`true` when the dyes have visibly shifted."},
+            {"name": "remarks", "type": "string", "default": ""}
+          ]
+        },
+        {
+          "type": "record",
+          "name": "CinematographerTestimony",
+          "doc": "Notes or recorded interviews from the people who photographed the film.",
+          "fields": [{"name": "witness", "type": "string", "doc": "Who is speaking."}, {"name": "recordedOn", "type": ["null", {"type": "int", "logicalType": "date"}], "default": null}]
+        },
+        {
+          "type": "record",
+          "name": "EarlierRestorationMaster",
+          "doc": "A master from a previous restoration. Use it with care: it records that team's choices, not the original ones.",
+          "fields": [{"name": "masterIdentifier", "type": "string", "doc": "Vault identifier."}]
+        },
+        "string",
+        "null"
+      ],
+      "default": {"shelfMark": "not yet located", "isFaded": true, "remarks": "Grade provisionally and flag every reel until a reference has been approved."},
+      "doc": "What the grade is matched against, approved by the curator before grading starts. Choose the witness closest to the first release. A period print is best if its dyes have held; testimony helps where they have not; an earlier master is a last resort. Use plain text to describe anything else, such as a painted colour script or a laboratory's timing sheets, and use `null` for a black and white film that needs no reference."
+    },
+    {"name": "isColour", "type": "boolean", "default": false},
+    {
+      "name": "soundRestorationNotes",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "What was done to the sound, and what was deliberately left alone.\n\nStart from the best source available, which is often not the element used for the picture. A separate magnetic track, where one survives, usually beats the optical track printed beside the image.\n\nRecord at least:\n\n- the type of track: variable area, variable density or magnetic\n- speed corrections for *wow and flutter*, and how the true pitch was established\n- clicks, hum and hiss that were reduced, and by how much\n- anything removed that a listener in the first run would have heard\n\nKeep the processing chain with the notes, so that it can be run again on a better transfer:\n\n```text\ncapture      96 kHz / 24 bit, flat\ndeclick      optical splices only\ndehum        50 Hz and harmonics, narrow\nbroadband    max 4 dB reduction\nequalisation none: the Academy curve belongs to playback\n```\n\nIf in doubt, do less. Hiss is part of an early sound film; a voice that sounds like it is under water is not."
+    },
+    {"name": "soundTrackLanguage", "type": "string", "default": "en"},
+    {
+      "name": "archiveRecordLocation",
+      "type": "string",
+      "doc": "Where the full condition report and the laboratory paperwork are kept. Paste the address as it is, for example https://example.com/archive/preservation/restoration-projects/glasswater-nocturne/1931/condition-reports/element-inspection-summary-revision-4 and add the key of the matching vault entry, which looks like `com.example.movies.preservation.vault.originalCameraNegative.reelInspectionReports`."
+    },
+    {"name": "shelfLocation", "type": ["null", "string"], "default": null},
+    {
+      "name": "workflowSteps",
+      "type": {"type": "array", "items": "string"},
+      "default": ["CONDITION_INSPECTION", "PHYSICAL_REPAIR", "ULTRASONIC_CLEANING", "WET_GATE_SCANNING", "IMAGE_STABILISATION", "DUST_AND_SCRATCH_REMOVAL", "COLOUR_GRADING", "SOUND_CONFORM", "CURATOR_REVIEW", "VAULT_DELIVERY"],
+      "doc": "Steps in the sequence they are carried out."
+    },
+    {"name": "runtimeSeconds", "type": ["null", "int"], "default": null},
+    {
+      "name": "reelDigests",
+      "type": {
+        "type": "map",
+        "values": {
+          "type": "fixed",
+          "name": "ReelManifestDigest",
+          "size": 64,
+          "doc": "A SHA-512 digest of one reel's manifest, stored as its 64 raw bytes. The manifest lists every image file of the reel with its own checksum, so a single comparison shows whether anything has changed. Recompute it whenever the files are copied to new storage, and at least once a year while they sit in the vault."
+        }
+      },
+      "default": {},
+      "doc": "Keyed by reel, for example `R1`."
+    },
+    {"name": "conditionByReel", "type": {"type": "map", "values": "ElementCondition"}, "default": {}},
+    {
+      "name": "approvals",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "Approval",
+          "doc": "One sign-off by one person.",
+          "fields": [
+            {"name": "role", "type": "string", "doc": "For example `Curator` or `Colourist`."},
+            {"name": "approvedBy", "type": "string"},
+            {"name": "approvedOn", "type": {"type": "int", "logicalType": "date"}, "doc": "Day of the sign-off."},
+            {"name": "comment", "type": ["null", "string"], "default": null}
+          ]
+        }
+      },
+      "default": [],
+      "doc": "Oldest first."
+    },
+    {"name": "isScreeningCleared", "type": "boolean", "default": false},
+    {"name": "technical", "type": {"type": "map", "values": ["null", "boolean", "long", "double", "string"]}, "default": {}},
+    {"name": "updatedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "Last change to any field."}
+  ]
+}
