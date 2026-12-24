@@ -31,7 +31,7 @@
   "scripts": {
     "start": "npm run generate-list && react-scripts start",
     "build": "npm run generate-list && react-scripts build",
-    "test": "react-scripts test",
+    "test": "npm run generate-list && react-scripts test",
     "eject": "react-scripts eject",
     "lint": "eslint ./src --ext .js,.jsx,.ts,.tsx",
     "generate-list": "ts-node-script ./bin/GenerateList.ts",

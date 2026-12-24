@@ -29,24 +29,15 @@ npm install
 
 ## Adding your schemas
 
-Put your `.avsc` files under `public/avro/`, following these rules:
+Put your `.avsc` files anywhere under `public/avro/`. Sub-folders are fine, and the folder layout does not need to match the namespaces.
 
-- **The folder path must match the namespace.** Each dot in the namespace becomes a folder, and the file is named after the type. A schema that is in the wrong folder shows up in the search box but fails to load.
-- **One top-level named type per file.** The top-level type must be a record, enum or fixed with a `name` and a `namespace`.
+- **One top-level named type per file.** The top-level type must be a record, enum or fixed with a `name`. A `namespace` is optional; types without one are grouped under "(no namespace)" in the search box.
 - **Only top-level types appear in search.** Types defined inside another schema are reached through links on the parent's page.
+- **A type can refer to the top-level type of another file** by its full name, for example `"type": "com.example.Person"`. The reference becomes a link to that type's page.
 
-For example, the two sample schemas `com.example.Person` and `com.example.internal.User` are stored as:
+The list of schemas is generated when you run `npm start` or `npm run build`. A file that is not valid JSON, or whose top level is not a named type, is skipped with a warning in the terminal. If two files define the same full name, the first one by file path is used. After adding, removing or renaming a file, restart `npm start` to pick up the change.
 
-```
-public/avro/
-└── com/
-    └── example/
-        ├── Person.avsc
-        └── internal/
-            └── User.avsc
-```
-
-The list of schemas is generated when you run `npm start` or `npm run build`. After adding, removing or renaming a file, restart `npm start` to pick up the change.
+The `public/avro/` folder ships with sample schemas that you can delete. `com/example/shop/Order.avsc` shows most of the supported features on one page.
 
 ## Deploying
 
@@ -67,20 +58,22 @@ This builds the site and pushes it to the `gh-pages` branch of your `origin` rem
 
 | Avro feature | Support |
 | --- | --- |
-| Records, enums and fixed types | Each gets its own page |
+| Records, enums and fixed types | Each gets its own page, including types nested at any depth |
 | Primitive types | Shown with a short description on hover |
-| Arrays and maps | Shown as `ARRAY<…>` and `MAP<…>` |
-| Unions | Shown as alternatives joined by "OR" |
-| Logical types | Shown by their logical type name |
+| Arrays and maps | Shown as `ARRAY<…>` and `MAP<…>`, nested to any depth |
+| Unions | Every branch is shown, joined by "OR" |
+| Logical types | Shown by their logical type name, such as `timestamp-millis` or `decimal(10, 2)`, with the underlying type on hover |
 | Field defaults and enum defaults | Shown |
 | `doc` attributes | Rendered as Markdown |
-| Recursive types | A record can refer to itself |
+| Nested records | Expand in place through any mix of arrays, maps and nullable unions |
+| Recursive types | Supported, including records that refer to each other |
+| References to other files | Linked when they name another file's top-level type |
 
 Known limitations:
 
 - Only `.avsc` files are read. Avro IDL (`.avdl`) and protocol (`.avpr`) files are not.
-- A union shows only its first two branches.
-- A reference to a type defined in a different file is shown as plain text, not as a link.
+- A reference to a type nested inside a different file is shown as plain text, not as a link.
+- A record defined in another file is linked but does not expand in place.
 
 ## Development
 
@@ -88,6 +81,7 @@ Known limitations:
 | --- | --- |
 | `npm start` | Generates the schema list and starts a development server with live reload |
 | `npm run build` | Generates the schema list and builds the production site into `build/` |
+| `npm test` | Runs the unit tests |
 | `npm run lint` | Checks the source with ESLint |
 | `npm run generate-list` | Regenerates the schema list only |
 | `npm run deploy` | Builds and publishes to GitHub Pages |

@@ -1,32 +1,24 @@
 import { PageHeader, Alert, Tag } from "antd";
-import React from "react";
 import ReactMarkdown from "react-markdown";
-import { ComplexTypes, FixedType, NamedType } from "../models/AvroSchema";
-import { TagColorPicker } from "../utils/TagColorPicker";
+import { logicalTypeLabel } from "../schema/describe";
+import { NamedDefinition, stringOrEmpty } from "../schema/types";
+import { tagColors } from "./TypeTag";
 
-interface PropsType {
-    schema: {
-        base: NamedType;
-        current: NamedType;
-    };
-    sourceItemName: string | undefined;
-}
-
-const Fixed = (props: PropsType): JSX.Element => {
-    const schema = props.schema.current as FixedType;
+const Fixed = ({ definition }: { definition: NamedDefinition }): JSX.Element => {
+    const logical = logicalTypeLabel(definition.schema);
 
     return (
         <div style={{ padding: "24px" }}>
             <PageHeader
-                title={schema.name}
-                tags={<Tag color={TagColorPicker.pick(ComplexTypes.FIXED)}>{ComplexTypes.FIXED.toUpperCase()}</Tag>}
+                title={definition.name}
+                tags={<Tag color={tagColors.fixed}>FIXED</Tag>}
                 style={{
                     paddingLeft: 0,
                 }}
             />
-            <p>Fully qualified name: <strong>{schema.namespace}.{schema.name}</strong></p>
-            <code><ReactMarkdown linkTarget="_blank">{schema.doc || ""}</ReactMarkdown></code>
-            <Alert message={`Size ${schema.size}`} type="info" showIcon />
+            <p>Fully qualified name: <strong>{definition.fullName}</strong></p>
+            <code><ReactMarkdown linkTarget="_blank">{stringOrEmpty(definition.schema.doc)}</ReactMarkdown></code>
+            <Alert message={`Size ${definition.schema.size}${logical ? `, ${logical}` : ""}`} type="info" showIcon />
         </div>
     );
 };

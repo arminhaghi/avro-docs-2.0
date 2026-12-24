@@ -1,0 +1,83 @@
+{
+  "type": "record",
+  "name": "Order",
+  "namespace": "com.example.shop",
+  "doc": "An order placed in a fictitious shop. A demo of unions, logical types, nested and recursive types, and references to other files.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Order ID"},
+    {"name": "reference", "type": {"type": "string", "avro.java.string": "String"}, "doc": "Human readable reference"},
+    {"name": "placedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "total", "type": {"type": "bytes", "logicalType": "decimal", "precision": 10, "scale": 2}},
+    {"name": "customer", "type": "com.example.Person", "doc": "Defined in another file"},
+    {
+      "name": "shippedFrom",
+      "type": ["null", "com.example.logistics.Warehouse"],
+      "default": null,
+      "doc": "Defined in a file whose folder does not match its namespace"
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "OrderStatus",
+        "symbols": ["PENDING", "PAID", "SHIPPED", "CANCELLED"],
+        "default": "PENDING"
+      },
+      "default": "PENDING"
+    },
+    {
+      "name": "payment",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "CardPayment",
+          "fields": [{"name": "lastFourDigits", "type": "string"}]
+        },
+        {
+          "type": "record",
+          "name": "BankTransfer",
+          "fields": [{"name": "bankName", "type": "string"}]
+        },
+        "string"
+      ],
+      "default": null,
+      "doc": "Card, bank transfer or a free-text voucher code"
+    },
+    {"name": "checksum", "type": {"type": "fixed", "name": "Checksum", "size": 16, "doc": "MD5 of the order"}},
+    {"name": "attributes", "type": {"type": "map", "values": "string"}, "default": {}},
+    {"name": "notes", "type": {"type": "array", "items": ["null", "string"]}, "default": []},
+    {"name": "parcelDimensions", "type": {"type": "array", "items": {"type": "array", "items": "int"}}, "doc": "One list of sides per parcel"},
+    {
+      "name": "lines",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "LineItem",
+          "fields": [
+            {"name": "sku", "type": "string"},
+            {"name": "quantity", "type": "int", "default": 1},
+            {"name": "unitPrice", "type": {"type": "bytes", "logicalType": "decimal", "precision": 8, "scale": 2}},
+            {
+              "name": "bundle",
+              "type": [
+                "null",
+                {
+                  "type": "record",
+                  "name": "Bundle",
+                  "doc": "A line can be a bundle of further lines.",
+                  "fields": [
+                    {"name": "label", "type": "string"},
+                    {"name": "contents", "type": {"type": "array", "items": "LineItem"}}
+                  ]
+                }
+              ],
+              "default": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

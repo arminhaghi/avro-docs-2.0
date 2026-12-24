@@ -10,15 +10,11 @@ const AppLayout = (props: PropsType): JSX.Element => {
     const { Content } = Layout;
 
     return (
-        <Layout>
+        <Layout style={{ minHeight: "100vh" }}>
             <AppHeader />
-            <Layout style={{
-                height: "calc(100vh - 88px)",
-            }}>
-                <Content className="content-layout">
-                    {props.children}
-                </Content>
-            </Layout>
+            <Content className="content-layout">
+                {props.children}
+            </Content>
             <AppFooter />
         </Layout>
     );

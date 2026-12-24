@@ -1,43 +1,27 @@
 import * as fs from "fs";
 import path from "path";
-import { CustomAvroParser } from "../src/utils/CustomAvroParser";
-import { FileReader } from "../src/utils/FileReader";
-import { MapHelper } from "../src/utils/MapHelper";
+import { buildIndex, SchemaFile } from "../src/schema/schemaIndex";
 
-const files: string[] = [];
+const schemaDirectory = "./public/avro";
+const outputFile = "./src/schema-index.json";
 
-function FindAllFilesInDirectory(directory) {
-    fs.readdirSync(directory).forEach(file => {
-        const absolute = path.join(directory, file);
-        if (fs.statSync(absolute).isDirectory()) {
-            return FindAllFilesInDirectory(absolute);
-        } else if (file.endsWith(".avsc")) {
-            return files.push(absolute);
+function findSchemaFiles(directory: string): string[] {
+    return fs.readdirSync(directory).flatMap(file => {
+        const fullPath = path.join(directory, file);
+        if (fs.statSync(fullPath).isDirectory()) {
+            return findSchemaFiles(fullPath);
         }
+        return file.endsWith(".avsc") ? [fullPath] : [];
     });
 }
 
-function SaveFile(path, content) {
-    content = JSON.stringify(content);
-    fs.writeFileSync(path, content, { flag: "w" });
-}
+const files: SchemaFile[] = findSchemaFiles(schemaDirectory).map(file => ({
+    path: path.relative(schemaDirectory, file).split(path.sep).join("/"),
+    content: fs.readFileSync(file, "utf8"),
+}));
 
-async function readAndSaveSchemas() {
-    const namespaceTree = new Map<string, string[]>();
-    for (let i = 0; i < files.length; i++) {
-        const schema = await FileReader.read(files[i]);
-        console.log(`Processing ${files[i]}`);
-        const namedType = CustomAvroParser.getNamedTypes(schema.content);
+const { entries, warnings } = buildIndex(files);
+warnings.forEach(warning => console.warn(`Warning: ${warning}`));
 
-        const children = namespaceTree.get(namedType.namespace) || [];
-        children.push(namedType.name);
-        namespaceTree.set(namedType.namespace, children);
-    }
-
-    console.log("Processing Finished!");
-    SaveFile("./src/namespace-tree.json", MapHelper.mapToJsonObject(namespaceTree));
-}
-
-
-FindAllFilesInDirectory("./public/avro/");
-readAndSaveSchemas();
+fs.writeFileSync(outputFile, `${JSON.stringify(entries, null, 2)}\n`);
+console.log(`Indexed ${entries.length} of ${files.length} schema files into ${outputFile}`);
