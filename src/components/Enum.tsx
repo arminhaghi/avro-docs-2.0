@@ -1,32 +1,19 @@
-import { PageHeader, Table, Tag } from "antd";
-import React from "react";
-import ReactMarkdown from "react-markdown";
-import { ComplexTypes, EnumType, NamedType } from "../models/AvroSchema";
-import { EnumColumns, EnumData } from "../models/TableColumns";
-import { EnumMapper } from "../utils/FieldHelper";
-import { TagColorPicker } from "../utils/TagColorPicker";
+import { Table } from "antd";
+import { useMemo, type JSX } from "react";
+import { EnumColumns } from "../models/TableColumns";
+import { buildEnumRows } from "../schema/rows";
+import { NamedDefinition, stringOrEmpty } from "../schema/types";
+import Markdown from "./Markdown";
+import PageTitle from "./PageTitle";
 
-interface PropsType {
-    schema: NamedType;
-}
-
-const Enum = (props: PropsType): JSX.Element => {
-    const schema = props.schema as EnumType;
-    const enumName = schema.name.substring(schema.name.lastIndexOf(".") + 1);
-
-    const rows: EnumData[] = EnumMapper(schema);
+const Enum = ({ definition }: { definition: NamedDefinition }): JSX.Element => {
+    const rows = useMemo(() => buildEnumRows(definition), [definition]);
 
     return (
         <div style={{ padding: "24px" }}>
-            <PageHeader
-                title={enumName}
-                tags={<Tag color={TagColorPicker.pick(ComplexTypes.ENUM)}>{ComplexTypes.ENUM.toUpperCase()}</Tag>}
-                style={{
-                    paddingLeft: 0,
-                }}
-            />
-            <p>Fully qualified name: <strong>{schema.namespace}.{schema.name}</strong></p>
-            <code><ReactMarkdown linkTarget="_blank">{schema.doc || ""}</ReactMarkdown></code>
+            <PageTitle name={definition.name} kind="enum" />
+            <p>Fully qualified name: <strong>{definition.fullName}</strong></p>
+            <code><Markdown text={stringOrEmpty(definition.schema.doc)} /></code>
             <Table bordered columns={EnumColumns} dataSource={rows} pagination={false} />
         </div>
     );

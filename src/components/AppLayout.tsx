@@ -1,24 +1,21 @@
 import { Layout } from "antd";
+import type { JSX, ReactNode } from "react";
 import AppFooter from "./AppFooter";
 import AppHeader from "./AppHeader";
 
 interface PropsType {
-    children: JSX.Element | JSX.Element[];
+    children: ReactNode;
 }
 
 const AppLayout = (props: PropsType): JSX.Element => {
     const { Content } = Layout;
 
     return (
-        <Layout>
+        <Layout style={{ minHeight: "100vh" }}>
             <AppHeader />
-            <Layout style={{
-                height: "calc(100vh - 88px)",
-            }}>
-                <Content className="content-layout">
-                    {props.children}
-                </Content>
-            </Layout>
+            <Content className="content-layout">
+                {props.children}
+            </Content>
             <AppFooter />
         </Layout>
     );

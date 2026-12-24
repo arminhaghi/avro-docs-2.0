@@ -1,10 +1,53 @@
-@import '~antd/dist/antd.css';
-
 .App {
   text-align: center;
 }
 
+/* Title and search share a row; on narrow screens the search wraps onto its own. */
+.ant-layout-header.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 24px;
+  height: auto;
+  min-height: 64px;
+}
 
-.all-type-column {
+.app-header-search {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 600px;
+  margin-left: auto;
+}
+
+.home-search .ant-select-placeholder {
+  flex: 1;
   text-align: center;
+}
+
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0;
+}
+
+.page-title h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 32px;
+  overflow-wrap: anywhere;
+}
+
+/* The row under an enum field: only its own padding indents the symbol list. */
+.symbols-cell > .ant-table-row-indent,
+.symbols-cell > .ant-table-row-expand-icon {
+  display: none;
+}
+
+@media (max-width: 575px) {
+  .ant-layout-header.app-header {
+    padding: 0 16px 12px;
+  }
 }

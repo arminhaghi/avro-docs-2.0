@@ -1,63 +1,11 @@
-import { Badge, Tag } from "antd";
-import React from "react";
-import ReactMarkdown from "react-markdown";
-import { Link } from "react-router-dom";
-import { TagHelper } from "../utils/TagHelper";
-import { NamedType } from "./AvroSchema";
+import { Badge, type TableColumnsType } from "antd";
+import type { JSX } from "react";
+import Markdown from "../components/Markdown";
+import TypeTags from "../components/TypeTag";
+import type { TypeDescription } from "../schema/describe";
+import type { EnumRow, FieldRow } from "../schema/rows";
 
-export interface RowData {
-    key: string;
-    // Used for reference of origin scheam
-    sourceItemName: string;
-    // This is only used when namespace is undefuned in type because namespace is the same as parent
-    defaultNamespace: string;
-    name: string;
-    type: any;
-    defaultValue: any;
-    doc: string;
-    children: RowData[];
-}
-
-interface Option {
-    title: string;
-    default: boolean;
-}
-
-export interface EnumData {
-    key: string;
-    option: Option;
-}
-
-export const IndexColumns = [
-    {
-        title: "Name",
-        dataIndex: "name",
-        key: "name",
-        width: 350,
-        render: (text: string, record: NamedType): JSX.Element => (
-            <Link to={`/${record.namespace}.${text}`}>{text}</Link>
-        ),
-    },
-    {
-        title: "Type",
-        dataIndex: "type",
-        width: 100,
-        className: "all-type-column",
-        render: (text: string): JSX.Element => (
-            <Tag style={{ textAlign: "center" }}>
-                <strong>{text.toUpperCase()}</strong>
-            </Tag>
-        ),
-    },
-    {
-        title: "Documentation",
-        dataIndex: "doc",
-        className: "all-doc-column",
-        render: (text: string): JSX.Element => <ReactMarkdown linkTarget="_blank">{text}</ReactMarkdown>,
-    },
-];
-
-export const RecordColumns = [
+export const RecordColumns: TableColumnsType<Omit<FieldRow, "children" | "enumRows">> = [
     {
         title: "Name",
         dataIndex: "name",
@@ -68,7 +16,7 @@ export const RecordColumns = [
         dataIndex: "type",
         key: "type",
         width: 250,
-        render: TagHelper.render,
+        render: (type: TypeDescription): JSX.Element => <TypeTags type={type} />,
     },
     {
         title: "Default",
@@ -79,22 +27,20 @@ export const RecordColumns = [
         title: "Documentation",
         dataIndex: "doc",
         key: "docs",
-        render: (text: string): JSX.Element => <ReactMarkdown linkTarget="_blank">{text}</ReactMarkdown>,
+        render: (text: string): JSX.Element => <Markdown text={text} />,
     },
 ];
 
-export const EnumColumns = [
+export const EnumColumns: TableColumnsType<EnumRow> = [
     {
         title: "Options",
         dataIndex: "option",
         key: "option",
-        render: (option: Option): JSX.Element => (
+        render: (option: EnumRow["option"]): JSX.Element => (
             <>
                 <span>{option.title}</span>
                 {option.default ? <Badge offset={[40, 0]} count="deserialization default value" style={{ backgroundColor: "#108ee9" }} /> : null}
             </>
-
         ),
-
     },
 ];

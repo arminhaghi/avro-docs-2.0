@@ -1,84 +1,10 @@
-import React, { createContext, useContext, useMemo, useEffect, useReducer } from "react";
-import NamespaceTree from "../namespace-tree.json";
-import { MapHelper } from "../utils/MapHelper";
+import { createContext, use } from "react";
+import { createSchemaIndex, IndexEntry, SchemaIndex } from "../schema/schemaIndex";
+import entries from "../schema-index.json";
 
-interface ContextState {
-    namespaceTree: Map<string, string[]>;
-    failure: string;
-}
+/** The index is compiled into the app; tests provide their own through the context. */
+export const SchemaIndexContext = createContext<SchemaIndex>(createSchemaIndex(entries as IndexEntry[]));
 
-export enum DataActions {
-    SetData,
-}
-
-interface Action {
-    type: DataActions;
-    payload: ContextState;
-}
-
-
-const initialState: ContextState = {
-    namespaceTree: new Map(),
-    failure: "",
-};
-
-function reducer(state: ContextState, action: Action): ContextState {
-    switch (action.type) {
-    case DataActions.SetData: {
-        const data = action.payload as ContextState;
-        return {
-            ...state,
-            ...data,
-        };
-    }
-    default:
-        throw new Error("Unknown Action!");
-    }
-}
-
-const DataContext = createContext<[ContextState, React.Dispatch<Action>]>(
-    [initialState, (): undefined => undefined],
-);
-
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-export const DataProvider = (props: any): JSX.Element => {
-    const [appData, dispatch] = useReducer(reducer, initialState);
-    const value = useMemo(() => [appData, dispatch], [appData, dispatch]);
-
-    const readSchemas = async () => {
-        try {
-            dispatch({
-                type: DataActions.SetData, payload: {
-                    namespaceTree: MapHelper.jsonToMap(NamespaceTree) as Map<string, string[]>,
-                    failure: "",
-                },
-            });
-        } catch (error) {
-            console.log(error);
-            dispatch({
-                type: DataActions.SetData, payload: {
-                    namespaceTree: new Map(),
-                    failure: "Failed loading schema tree!",
-                },
-            });
-        }
-    };
-
-    useEffect((): any => {
-        readSchemas();
-    }, []);
-
-    return (
-        <DataContext.Provider value={value} {...props}>
-            {props.children}
-        </DataContext.Provider>
-    );
-};
-
-export function useDataContext(): [ContextState, React.Dispatch<Action>] {
-    const context = useContext(DataContext);
-    if (context === undefined) {
-        throw new Error("DataContext must be used within a DataProvider");
-    }
-    return context;
+export function useSchemaIndex(): SchemaIndex {
+    return use(SchemaIndexContext);
 }
