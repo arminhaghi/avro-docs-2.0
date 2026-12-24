@@ -1,0 +1,49 @@
+{
+  "type": "record",
+  "name": "Review",
+  "namespace": "com.example.movies.ratings",
+  "doc": "A user's written opinion, with the discussion that follows it.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+    {"name": "rating", "type": "com.example.movies.ratings.Rating", "doc": "The score given with the review."},
+    {"name": "headline", "type": "string", "doc": "Short summary in the writer's words."},
+    {"name": "body", "type": "string", "doc": "The review itself, in Markdown."},
+    {"name": "containsSpoilers", "type": "boolean", "default": false, "doc": "Spoilers stay folded until the reader asks."},
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "ModerationStatus",
+        "doc": "Whether other users can see a text.",
+        "symbols": ["PENDING", "PUBLISHED", "HIDDEN"],
+        "default": "PENDING"
+      },
+      "default": "PENDING",
+      "doc": "Set by moderators."
+    },
+    {"name": "helpfulVotes", "type": "long", "default": 0, "doc": "Users who found the review useful."},
+    {"name": "sentiment", "type": ["null", "double"], "default": null, "doc": "Automatic estimate from -1 (negative) to 1."},
+    {
+      "name": "comments",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "ReviewComment",
+          "doc": "A remark on a review, or on another comment.",
+          "fields": [
+            {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+            {"name": "userId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Who wrote it."},
+            {"name": "text", "type": "string", "doc": "Plain text."},
+            {"name": "status", "type": "ModerationStatus", "default": "PUBLISHED", "doc": "Comments appear at once and may be hidden later."},
+            {"name": "postedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When it was written."},
+            {"name": "replies", "type": {"type": "array", "items": "ReviewComment"}, "default": [], "doc": "Answers to this comment."}
+          ]
+        }
+      },
+      "default": [],
+      "doc": "Oldest first."
+    },
+    {"name": "publishedAt", "type": ["null", {"type": "long", "logicalType": "timestamp-millis"}], "default": null, "doc": "`null` until a moderator lets it through."}
+  ]
+}

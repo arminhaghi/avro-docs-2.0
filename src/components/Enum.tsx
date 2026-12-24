@@ -13,7 +13,7 @@ const Enum = ({ definition }: { definition: NamedDefinition }): JSX.Element => {
         <div style={{ padding: "24px" }}>
             <PageTitle name={definition.name} kind="enum" />
             <p>Fully qualified name: <strong>{definition.fullName}</strong></p>
-            <code><Markdown text={stringOrEmpty(definition.schema.doc)} /></code>
+            <div className="type-doc"><Markdown text={stringOrEmpty(definition.schema.doc)} /></div>
             <Table bordered columns={EnumColumns} dataSource={rows} pagination={false} />
         </div>
     );

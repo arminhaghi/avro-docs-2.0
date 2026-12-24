@@ -1,0 +1,55 @@
+{
+  "type": "record",
+  "name": "Credit",
+  "namespace": "com.example.movies.people",
+  "doc": "One person's part in one title.\n\nSomeone who both directs and acts has *two* credits.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+    {"name": "titleId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Title worked on."},
+    {"name": "episodeId", "type": ["null", {"type": "string", "logicalType": "uuid"}], "default": null, "doc": "Set when the credit is for a single episode."},
+    {"name": "person", "type": "com.example.movies.people.Person", "doc": "Who is credited."},
+    {
+      "name": "part",
+      "type": [
+        {
+          "type": "record",
+          "name": "ActingPart",
+          "doc": "A role played on screen or heard.",
+          "fields": [
+            {"name": "character", "type": "string", "doc": "Name of the character."},
+            {"name": "billingPosition", "type": "int", "doc": "Place in the cast list, starting at 1."},
+            {"name": "voiceOnly", "type": "boolean", "default": false, "doc": "`true` for narration and animation."}
+          ]
+        },
+        {
+          "type": "record",
+          "name": "CrewPosition",
+          "doc": "A job behind the camera.",
+          "fields": [
+            {
+              "name": "department",
+              "type": {
+                "type": "enum",
+                "name": "CrewDepartment",
+                "doc": "Department of a film crew.",
+                "symbols": ["DIRECTION", "WRITING", "PRODUCTION", "CAMERA", "SOUND", "EDITING", "DESIGN"]
+              },
+              "doc": "Where the job belongs."
+            },
+            {"name": "job", "type": "string", "doc": "For example `Director of photography`."}
+          ]
+        },
+        {
+          "type": "record",
+          "name": "SelfAppearance",
+          "doc": "A person appearing as themselves, mostly in documentaries.",
+          "fields": [
+            {"name": "description", "type": "string", "default": "Themselves", "doc": "For example `Narrator` or `Interviewee`."}
+          ]
+        }
+      ],
+      "doc": "What they did."
+    },
+    {"name": "uncredited", "type": "boolean", "default": false, "doc": "`true` when the person is missing from the titles on screen."}
+  ]
+}

@@ -66,7 +66,7 @@ const Record = ({ definition, context }: PropsType): JSX.Element => {
         <div style={{ padding: "24px" }}>
             <PageTitle name={definition.name} kind="record" />
             <p>Fully qualified name: <strong>{definition.fullName}</strong></p>
-            <code><Markdown text={stringOrEmpty(definition.schema.doc)} /></code>
+            <div className="type-doc"><Markdown text={stringOrEmpty(definition.schema.doc)} /></div>
             <Table
                 bordered
                 columns={columns}

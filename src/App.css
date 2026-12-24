@@ -19,6 +19,73 @@
   margin-left: auto;
 }
 
+/* The mark has transparent padding, which the negative margins take back. */
+.app-header h1.app-title {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: #ffffff;
+}
+
+.app-title-mark {
+  width: 58px;
+  height: 58px;
+  margin: 0 7px 0 -8px;
+}
+
+.ant-layout.home {
+  min-height: 100vh;
+  background: #00092d;
+}
+
+/*
+ * The middle of the search box sits 35% down the screen. The padding is that distance less the
+ * height of everything above that point; on short screens the minimum keeps the logo on screen.
+ */
+.home-content {
+  --mark-size: clamp(96px, 12vh, 128px);
+  --mark-gap: 8px;
+  --wordmark-height: 28px;
+  --prompt-space: 28px;
+  --prompt-height: 28px;
+  --search-space: 16px;
+  --search-half: 20px;
+  padding: max(24px, calc(35vh - var(--mark-size) - var(--mark-gap) - var(--wordmark-height) - var(--prompt-space) - var(--prompt-height) - var(--search-space) - var(--search-half))) 16px 24px;
+  text-align: center;
+}
+
+.home-mark {
+  display: block;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  margin: 0 auto var(--mark-gap);
+}
+
+.home-content h1.home-wordmark {
+  margin: 0 0 var(--prompt-space);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: var(--wordmark-height);
+  letter-spacing: 0.22em;
+  /* Letter spacing also trails the last letter; this keeps the text centred. */
+  text-indent: 0.22em;
+  text-transform: uppercase;
+}
+
+.home-content h2.home-prompt {
+  margin: 0 0 var(--search-space);
+  color: #ffffff;
+  font-size: 20px;
+  line-height: var(--prompt-height);
+  text-wrap: balance;
+}
+
+.home-search.ant-select {
+  width: 50%;
+  min-width: 280px;
+}
+
 .home-search .ant-select-placeholder {
   flex: 1;
   text-align: center;
@@ -38,6 +105,23 @@
   font-weight: 600;
   line-height: 32px;
   overflow-wrap: anywhere;
+}
+
+/* A type's own documentation is set in monospace; code spans in it are told apart by their shading. */
+.type-doc {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+}
+
+.type-doc code {
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.schema-loading {
+  display: flex;
+  justify-content: center;
+  padding: 96px 24px;
 }
 
 /* The row under an enum field: only its own padding indents the symbol list. */

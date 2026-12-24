@@ -1,0 +1,41 @@
+{
+  "type": "record",
+  "name": "AwardCeremony",
+  "namespace": "com.example.movies.awards",
+  "doc": "One edition of an annual award, with its categories and nominees.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+    {"name": "awardName", "type": "string", "doc": "For example `Copper Heron Awards`."},
+    {"name": "edition", "type": "int", "doc": "1 for the first ceremony."},
+    {"name": "heldOn", "type": {"type": "int", "logicalType": "date"}, "doc": "Day of the ceremony."},
+    {"name": "startsAt", "type": {"type": "int", "logicalType": "time-millis"}, "default": 68400000, "doc": "Local time. The default is 19:00."},
+    {
+      "name": "eligibilityPeriod",
+      "type": {
+        "type": "fixed",
+        "name": "EligibilityPeriod",
+        "size": 12,
+        "logicalType": "duration",
+        "doc": "A length of time in months, days and milliseconds."
+      },
+      "doc": "How far back a release may be and still qualify."
+    },
+    {
+      "name": "categories",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "AwardCategory",
+          "doc": "One prize handed out at a ceremony.",
+          "fields": [
+            {"name": "name", "type": "string", "doc": "For example `Best original score`."},
+            {"name": "presenters", "type": {"type": "array", "items": ["null", "string"]}, "default": [], "doc": "`null` for a presenter not yet announced."},
+            {"name": "nominations", "type": {"type": "array", "items": "com.example.movies.awards.Nomination"}, "default": [], "doc": "Everyone in the running."}
+          ]
+        }
+      },
+      "doc": "In the sequence they are presented."
+    }
+  ]
+}

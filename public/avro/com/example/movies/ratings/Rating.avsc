@@ -1,0 +1,28 @@
+{
+  "type": "record",
+  "name": "Rating",
+  "namespace": "com.example.movies.ratings",
+  "doc": "One user's score for one title or episode. Rating again **replaces** the earlier score.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+    {"name": "userId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Who rated."},
+    {"name": "titleId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "What was rated."},
+    {"name": "episodeId", "type": ["null", {"type": "string", "logicalType": "uuid"}], "default": null, "doc": "Set when a single episode was rated."},
+    {"name": "score", "type": "int", "doc": "From 1 to 100."},
+    {
+      "name": "weight",
+      "type": {
+        "type": "fixed",
+        "name": "RatingWeight",
+        "size": 4,
+        "logicalType": "decimal",
+        "precision": 7,
+        "scale": 6,
+        "doc": "How much one rating counts towards the average, from 0 to 1. Lowered when a burst of votes looks organised."
+      },
+      "doc": "Share this rating has in the average."
+    },
+    {"name": "ratedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the score was first given."},
+    {"name": "updatedAt", "type": ["null", {"type": "long", "logicalType": "timestamp-millis"}], "default": null, "doc": "`null` if never changed."}
+  ]
+}

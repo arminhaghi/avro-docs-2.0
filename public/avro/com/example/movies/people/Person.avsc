@@ -1,0 +1,45 @@
+{
+  "type": "record",
+  "name": "Person",
+  "namespace": "com.example.movies.people",
+  "doc": "Someone who has worked on, or appeared in, a title.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier. Two people may share a name, so always refer to them by this."},
+    {"name": "displayName", "aliases": ["name"], "type": "string", "doc": "Name as usually credited."},
+    {"name": "alsoKnownAs", "type": {"type": "array", "items": "string"}, "default": [], "doc": "Stage names and other spellings."},
+    {
+      "name": "born",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "PartialDate",
+          "doc": "A date that may only be partly known.",
+          "fields": [
+            {"name": "year", "type": "int", "doc": "Four digits."},
+            {"name": "month", "type": ["null", "int"], "default": null, "doc": "From 1 to 12."},
+            {"name": "day", "type": ["null", "int"], "default": null, "doc": "Day of the month."}
+          ]
+        }
+      ],
+      "default": null,
+      "doc": "`null` when unknown."
+    },
+    {"name": "died", "type": ["null", "PartialDate"], "default": null, "doc": "`null` for people who are alive, or not known to have died."},
+    {
+      "name": "knownFor",
+      "type": {
+        "type": "enum",
+        "name": "Profession",
+        "doc": "The line of work a person is mainly known for.",
+        "symbols": ["UNKNOWN", "ACTING", "DIRECTING", "WRITING", "PRODUCING", "COMPOSING"],
+        "default": "UNKNOWN"
+      },
+      "default": "UNKNOWN",
+      "doc": "Used to sort search results."
+    },
+    {"name": "biography", "type": "string", "default": "", "doc": "Written in Markdown."},
+    {"name": "portrait", "type": ["null", "com.example.movies.common.Image"], "default": null, "doc": "Main photo."},
+    {"name": "links", "type": {"type": "map", "values": "string"}, "default": {}, "doc": "Address keyed by label, for example `homepage`."}
+  ]
+}

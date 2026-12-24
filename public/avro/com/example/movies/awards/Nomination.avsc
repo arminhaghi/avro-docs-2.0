@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "name": "Nomination",
+  "namespace": "com.example.movies.awards",
+  "doc": "A title, and often the people behind it, put forward for one prize.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+    {"name": "ceremonyId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Ceremony it belongs to."},
+    {"name": "category", "type": "string", "doc": "Name of the prize."},
+    {"name": "titleId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Title nominated."},
+    {"name": "nominees", "type": {"type": "array", "items": "com.example.movies.people.Person"}, "default": [], "doc": "Empty when the prize goes to the title as a whole."},
+    {
+      "name": "outcome",
+      "type": {
+        "type": "enum",
+        "name": "NominationOutcome",
+        "doc": "How a nomination ended.",
+        "symbols": ["PENDING", "WON", "NOT_WON", "WITHDRAWN"],
+        "default": "PENDING"
+      },
+      "default": "PENDING",
+      "doc": "`PENDING` until the ceremony."
+    },
+    {"name": "citation", "type": ["null", "string"], "default": null, "doc": "The jury's words for a winner."}
+  ]
+}

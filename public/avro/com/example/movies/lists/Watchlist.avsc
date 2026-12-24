@@ -1,0 +1,61 @@
+{
+  "type": "record",
+  "name": "Watchlist",
+  "namespace": "com.example.movies.lists",
+  "doc": "Titles a user wants to see, or has seen.\n\nEntries can be grouped under headings, and a heading can have headings of its own.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Stable identifier."},
+    {"name": "ownerId", "type": {"type": "string", "logicalType": "uuid"}, "doc": "User who made the list."},
+    {"name": "name", "type": "string", "default": "Watchlist", "doc": "Chosen by the owner."},
+    {
+      "name": "visibility",
+      "type": {
+        "type": "enum",
+        "name": "Visibility",
+        "doc": "Who can open a list.",
+        "symbols": ["PRIVATE", "UNLISTED", "PUBLIC"],
+        "default": "PRIVATE"
+      },
+      "default": "PRIVATE",
+      "doc": "`UNLISTED` lists open for anyone who has the link."
+    },
+    {
+      "name": "entries",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "ListEntry",
+          "doc": "One line of a list: a title, or a heading with entries under it.",
+          "fields": [
+            {"name": "title", "type": ["null", "com.example.movies.titles.Title"], "default": null, "doc": "`null` when the line is a heading."},
+            {"name": "note", "type": ["null", "string"], "default": null, "doc": "The owner's own remark."},
+            {"name": "watched", "type": "boolean", "default": false, "doc": "Ticked by the owner."},
+            {"name": "addedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the line was added."},
+            {
+              "name": "section",
+              "type": [
+                "null",
+                {
+                  "type": "record",
+                  "name": "ListSection",
+                  "doc": "A heading and what is under it.",
+                  "fields": [
+                    {"name": "heading", "type": "string", "doc": "For example `Rainy weekend`."},
+                    {"name": "entries", "type": {"type": "array", "items": "ListEntry"}, "default": [], "doc": "Lines under the heading."}
+                  ]
+                }
+              ],
+              "default": null,
+              "doc": "Set when the line is a heading."
+            }
+          ]
+        }
+      },
+      "default": [],
+      "doc": "In the owner's chosen sequence."
+    },
+    {"name": "collaborators", "type": {"type": "array", "items": {"type": "string", "logicalType": "uuid"}}, "default": [], "doc": "Other users who can edit."},
+    {"name": "updatedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "Last change to the list."}
+  ]
+}

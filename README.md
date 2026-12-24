@@ -11,7 +11,7 @@ The result is a static site with no backend, so it can be hosted anywhere.
 
 **[Live demo](https://arminhaghi.github.io/avro-docs/)**
 
-![The Order sample schema, with nested records and an enum expanded](docs/screenshot.png)
+![The Title sample schema, with an enum and a nested record expanded](docs/screenshot.png)
 
 Inspired by [avrodoc](https://github.com/ept/avrodoc).
 
@@ -35,17 +35,17 @@ Put your `.avsc` files anywhere under `public/avro/`. Sub-folders are fine, and 
 
 - **One top-level named type per file.** The top-level type must be a record, enum or fixed with a `name`. A `namespace` is optional; types without one are grouped under "(no namespace)" in the search box.
 - **Only top-level types appear in search.** Types defined inside another schema are reached through links on the parent's page.
-- **A type can refer to the top-level type of another file** by its full name, for example `"type": "com.example.Person"`. The reference becomes a link to that type's page.
+- **A type can refer to the top-level type of another file** by its full name, for example `"type": "com.example.movies.people.Person"`. The reference becomes a link to that type's page.
 
 The list of schemas is generated when you run `npm start` or `npm run build`. A file that is not valid JSON, or whose top level is not a named type, is skipped with a warning in the terminal. If two files define the same full name, the first one by file path is used. While `npm start` is running, adding, editing or removing a file updates the list and reloads the page.
 
-The `public/avro/` folder ships with sample schemas that you can delete. `com/example/shop/Order.avsc` shows most of the supported features on one page.
+The `public/avro/` folder ships with 16 sample schemas that model a fictional film and television database (titles, people, ratings, lists and awards). Delete them when you add your own. `com/example/movies/titles/Title.avsc` shows most of the supported features on one page.
 
 ## Deploying
 
 `npm run build` writes a self-contained static site to `build/`. Copy the contents of that folder to any static host, such as nginx, Amazon S3 or GitHub Pages.
 
-- The site uses relative URLs and hash-based routing (`/#/com.example.Person`), so it works at the root of a domain or under any sub-path, with no rewrite rules.
+- The site uses relative URLs and hash-based routing (`/#/com.example.movies.titles.Title`), so it works at the root of a domain or under any sub-path, with no rewrite rules.
 - It must be served over HTTP. Opening `build/index.html` straight from disk does not work, because browsers block the requests that load the schema files.
 
 ### GitHub Pages
@@ -75,6 +75,7 @@ Known limitations:
 - Only `.avsc` files are read. Avro IDL (`.avdl`) and protocol (`.avpr`) files are not.
 - A reference to a type nested inside a different file is shown as plain text, not as a link.
 - A record defined in another file is linked but does not expand in place.
+- `aliases` are accepted but not displayed.
 
 ## Development
 

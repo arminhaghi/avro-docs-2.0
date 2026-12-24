@@ -1,0 +1,220 @@
+{
+  "type": "record",
+  "name": "Title",
+  "namespace": "com.example.movies.titles",
+  "aliases": ["com.example.movies.titles.Work"],
+  "doc": "A film or series. The central type of the database.\n\n- A series keeps its seasons and episodes **inside** the title, under `series`.\n- Dates of release differ by country, so there is no single one; see `releases`.\n- The [editorial guide](https://example.com/handbook/titles) says who may change what.",
+  "fields": [
+    {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Assigned when the title is first added."},
+    {"name": "primaryTitle", "aliases": ["name"], "type": {"type": "string", "avro.java.string": "String"}, "doc": "Title in the original language, for example `Glasswater Nocturne`."},
+    {
+      "name": "kind",
+      "type": {
+        "type": "enum",
+        "name": "TitleKind",
+        "doc": "What sort of work a title is.",
+        "symbols": ["FILM", "SERIES", "MINISERIES", "SHORT"]
+      },
+      "doc": "Film, series and so on."
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "ProductionStatus",
+        "doc": "How far a production has come. A reader with an older schema sees a newer status as `UNKNOWN`.",
+        "symbols": ["UNKNOWN", "ANNOUNCED", "FILMING", "POST_PRODUCTION", "RELEASED", "CANCELLED"],
+        "default": "UNKNOWN"
+      },
+      "default": "ANNOUNCED",
+      "doc": "Where the production stands."
+    },
+    {"name": "synopsis", "type": ["null", "string"], "default": null, "doc": "One paragraph, free of spoilers."},
+    {"name": "genres", "type": {"type": "array", "items": "com.example.movies.titles.Genre"}, "default": [], "doc": "Most fitting first."},
+    {
+      "name": "localizedTitles",
+      "type": {
+        "type": "map",
+        "values": {
+          "type": "record",
+          "name": "LocalizedTitle",
+          "doc": "The title as used in one market.",
+          "fields": [
+            {"name": "title", "type": "string", "doc": "Title shown to users."},
+            {"name": "tagline", "type": ["null", "string"], "default": null, "doc": "Line used on the poster."}
+          ]
+        }
+      },
+      "default": {},
+      "doc": "Keyed by locale, for example `sv-SE`."
+    },
+    {"name": "originalLanguage", "type": "string", "default": "en", "doc": "[BCP 47](https://www.rfc-editor.org/info/bcp47) language tag."},
+    {"name": "spokenLanguages", "type": {"type": "array", "items": "string"}, "default": ["en"], "doc": "Languages heard in the original sound track."},
+    {"name": "runtimeMinutes", "type": ["null", "int"], "default": null, "doc": "Length of a film. `null` for a series."},
+    {
+      "name": "releases",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "Release",
+          "doc": "When and how a title came out in one country.",
+          "fields": [
+            {"name": "countryCode", "aliases": ["country"], "type": "string", "doc": "Two-letter [ISO 3166-1](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code."},
+            {
+              "name": "channel",
+              "type": {
+                "type": "enum",
+                "name": "ReleaseChannel",
+                "doc": "Where an audience could first watch.",
+                "symbols": ["CINEMA", "FESTIVAL", "BROADCAST", "STREAMING", "HOME_MEDIA"]
+              },
+              "doc": "Kind of release."
+            },
+            {"name": "releasedOn", "type": {"type": "int", "logicalType": "date"}, "doc": "Day of the release."},
+            {"name": "certificate", "type": ["null", "string"], "default": null, "doc": "Age rating given in that country."}
+          ]
+        }
+      },
+      "default": [],
+      "doc": "Earliest first."
+    },
+    {
+      "name": "series",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "SeriesInfo",
+          "doc": "What only a series has.",
+          "fields": [
+            {
+              "name": "seasons",
+              "type": {
+                "type": "array",
+                "items": {
+                  "type": "record",
+                  "name": "Season",
+                  "doc": "One run of episodes.",
+                  "fields": [
+                    {"name": "seasonNumber", "type": "int", "doc": "Starting at 1. Specials are season 0."},
+                    {"name": "status", "type": "ProductionStatus", "default": "ANNOUNCED", "doc": "Each season is produced on its own schedule."},
+                    {
+                      "name": "episodes",
+                      "type": {
+                        "type": "array",
+                        "items": {
+                          "type": "record",
+                          "name": "Episode",
+                          "doc": "One instalment of a season.",
+                          "fields": [
+                            {"name": "id", "type": {"type": "string", "logicalType": "uuid"}, "doc": "Used by ratings and credits."},
+                            {"name": "episodeNumber", "type": "int", "doc": "Position in the season, starting at 1."},
+                            {"name": "title", "type": "string", "doc": "Name of the episode."},
+                            {"name": "airDate", "type": ["null", {"type": "int", "logicalType": "date"}], "default": null, "doc": "First shown anywhere."},
+                            {"name": "airsAt", "type": ["null", {"type": "int", "logicalType": "time-millis"}], "default": null, "doc": "Local time, for broadcast episodes."},
+                            {"name": "runtimeMinutes", "type": ["null", "int"], "default": null, "doc": "Without advertising breaks."}
+                          ]
+                        }
+                      },
+                      "default": [],
+                      "doc": "In viewing sequence."
+                    },
+                    {
+                      "name": "storyArcs",
+                      "type": {"type": "array", "items": {"type": "array", "items": "int"}},
+                      "default": [],
+                      "doc": "Episode numbers that belong together, one list per arc."
+                    }
+                  ]
+                }
+              },
+              "doc": "Oldest first."
+            },
+            {"name": "isOngoing", "type": "boolean", "default": true, "doc": "`false` once the last episode has aired."}
+          ]
+        }
+      ],
+      "default": null,
+      "doc": "`null` for films and shorts."
+    },
+    {
+      "name": "basedOn",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "LiteraryWork",
+          "doc": "A novel, story or comic that was adapted.",
+          "fields": [
+            {"name": "workTitle", "type": "string", "doc": "Title of the source."},
+            {"name": "author", "type": "string", "doc": "Who wrote it."},
+            {"name": "firstPublished", "type": ["null", "int"], "default": null, "doc": "Year."}
+          ]
+        },
+        {
+          "type": "record",
+          "name": "StagePlay",
+          "doc": "A play or musical that was adapted.",
+          "fields": [
+            {"name": "playTitle", "type": "string", "doc": "Title of the play."},
+            {"name": "playwright", "type": "string", "doc": "Who wrote it."}
+          ]
+        },
+        {
+          "type": "record",
+          "name": "TrueStory",
+          "doc": "Real events that inspired the title.",
+          "fields": [
+            {"name": "summary", "type": "string", "doc": "What happened, briefly."}
+          ]
+        }
+      ],
+      "default": null,
+      "doc": "`null` for an original screenplay."
+    },
+    {"name": "credits", "type": {"type": "array", "items": "com.example.movies.people.Credit"}, "default": [], "doc": "Cast and crew, in billing sequence."},
+    {"name": "artwork", "type": {"type": "array", "items": "com.example.movies.common.Image"}, "default": [], "doc": "The first poster is the main one."},
+    {
+      "name": "boxOffice",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "BoxOffice",
+          "doc": "What a film cost and what it took in cinemas.",
+          "fields": [
+            {"name": "budget", "type": ["null", "com.example.movies.common.CurrencyAmount"], "default": null, "doc": "Cost of production."},
+            {"name": "openingWeekend", "type": ["null", "com.example.movies.common.CurrencyAmount"], "default": null, "doc": "Takings in the first three days."},
+            {"name": "worldwideTotal", "type": ["null", "com.example.movies.common.CurrencyAmount"], "default": null, "doc": "Takings in all countries so far."}
+          ]
+        }
+      ],
+      "default": null,
+      "doc": "`null` when nothing has been reported."
+    },
+    {
+      "name": "rating",
+      "type": {
+        "type": "record",
+        "name": "RatingSummary",
+        "doc": "What users of the site think, added up.",
+        "fields": [
+          {"name": "average", "type": ["null", {"type": "bytes", "logicalType": "decimal", "precision": 4, "scale": 1}], "default": null, "doc": "Weighted mean from 1 to 100. `null` until there are enough ratings."},
+          {"name": "ratingCount", "type": "long", "default": 0, "doc": "Ratings counted."},
+          {"name": "distribution", "type": {"type": "array", "items": "long"}, "default": [], "doc": "Ratings in each band of ten points, lowest band first."}
+        ]
+      },
+      "default": {},
+      "doc": "Recalculated every hour from `Rating` records."
+    },
+    {
+      "name": "technical",
+      "type": {"type": "map", "values": ["null", "boolean", "long", "double", "string"]},
+      "default": {},
+      "doc": "Facts such as `aspectRatio` or `blackAndWhite`."
+    },
+    {"name": "isAdult", "type": "boolean", "default": false, "doc": "Hidden from searches unless the user asks for adult titles."},
+    {"name": "updatedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "Last change to any field."}
+  ]
+}
